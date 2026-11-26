@@ -39,6 +39,7 @@ class Request:
     budget_key: str  # на что считается лимит токенов: "chat:42", "order:7"
     data: dict[str, Any] = field(default_factory=dict)  # поля для модели, без ключей
     memory: str = ""  # заметки агента с прошлых запросов
+    history: str = ""
 
 
 class Stop(Exception):
@@ -155,6 +156,8 @@ class Agent:
         out = [head]
         if memory:
             out.append("Твои заметки с прошлых запросов:\n" + guard.untrusted(memory))
+        if req.history:
+            out.append("Последние реплики чата:\n" + guard.untrusted(req.history))
         if body:
             out.append(guard.untrusted(body))
         return "\n\n".join(out)

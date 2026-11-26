@@ -176,7 +176,8 @@ def test_json_with_text_around_is_accepted(make_agent: Make) -> None:
     [
         ("Привет!", "smalltalk"),
         ("Здравствуйте, что вы умеете?", "smalltalk"),
-        ("ок спасибо", "smalltalk"),
+        ("спасибо, до свидания", "smalltalk"),
+        ("хорошо", "base"),
         ("Привет! Вы работаете?", "base"),
         ("Привет, сколько ехать доставка?", "base"),
         ("Привет 2", "base"),
@@ -195,5 +196,5 @@ def test_smalltalk_answers_with_ready_text_and_no_model(make_agent: Make) -> Non
     about = agent.handle(req("Здравствуйте, что вы умеете?"))
     thanks = agent.handle(req("Спасибо!"))
     assert model.calls == [] and about["usage"]["in"] == 0
-    assert "доставке" in about["messages"][0]["text"]
+    assert "российский аналог" in about["messages"][0]["text"]
     assert thanks["messages"][0]["text"].startswith("Пожалуйста")
