@@ -1,0 +1,4 @@
+{
+  "request": {"text": "Привет! Вы работаете?"},
+  "expect": {"skill": "base", "kinds": ["answer"]}
+}

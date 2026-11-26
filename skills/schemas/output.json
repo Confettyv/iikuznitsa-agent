@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["messages"],
+  "properties": {
+    "messages": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "text"],
+        "properties": {
+          "kind": {"enum": ["answer", "handoff", "info"]},
+          "text": {"type": "string", "minLength": 1, "maxLength": 1500}
+        }
+      }
+    },
+    "memory": {"type": "string", "maxLength": 2000}
+  }
+}

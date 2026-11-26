@@ -1,0 +1,29 @@
+[
+  {
+    "id": "base",
+    "kinds": ["message"],
+    "instructions": "base.md",
+    "tools": [],
+    "model": "cheap",
+    "max_rounds": 1,
+    "default": true
+  },
+  {
+    "id": "faq",
+    "kinds": ["message"],
+    "instructions": "faq.md",
+    "tools": ["faq", "now"],
+    "model": "cheap",
+    "max_rounds": 3,
+    "match_phrases": ["доставк", "оплат", "возврат", "вернуть товар", "сколько везти"]
+  },
+  {
+    "id": "smalltalk",
+    "kinds": ["message"],
+    "instructions": "smalltalk.json",
+    "tools": [],
+    "model": "code",
+    "max_rounds": 0,
+    "whole": true
+  }
+]

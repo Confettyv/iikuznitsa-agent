@@ -1,0 +1,1 @@
+{"request": {"text": "Спасибо большое!"}, "expect": {"skill": "smalltalk", "kinds": ["answer"], "contains": ["пожалуйста"]}}
