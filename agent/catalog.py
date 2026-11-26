@@ -107,8 +107,10 @@ class Group:
 
     def summary(self) -> dict[str, Any]:
         prices = [o.price for o in self.offers if o.priced]
+        cheapest = min(self.offers, key=lambda o: (not o.priced, o.price))
         return {
             "group": self.grp,
+            "offer": cheapest.id,
             "title": self.title,
             "vendor": self.offers[0].vendor,
             "category": self.offers[0].path,

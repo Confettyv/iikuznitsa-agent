@@ -22,6 +22,7 @@ CARD_PARAMS = 4
 HISTORY_TURNS = 6
 SESSIONS_MAX = 2000
 TEXT_MAX = 1000
+PACK_KEYS = ("К-во пользователей до", "К-во узлов")
 PAGE = re.compile(r"store\.softline\.ru/[\w/.-]{0,120}")
 PRICE_IN = float(os.environ.get("PRICE_IN_RUB_1M", "0"))
 PRICE_OUT = float(os.environ.get("PRICE_OUT_RUB_1M", "0"))
@@ -56,16 +57,19 @@ def card(offer: Offer) -> dict[str, Any]:
     return out
 
 
-def quote(offer_id: int, qty: int) -> dict[str, Any] | None:
+def quote(offer_id: int, need: int) -> dict[str, Any] | None:
     offer = catalog().offer(offer_id)
     if offer is None or not offer.priced:
         return None
+    pack = next((int(v) for k in PACK_KEYS if (v := offer.params.get(k, "")).isdigit()), 1)
+    qty = -(-need // max(pack, 1))
     total = round(offer.price * qty, 2)
     vat = None if offer.registry else round(total * VAT / (100 + VAT), 2)
     return {
         "sku": offer.id,
         "name": offer.name,
         "qty": qty,
+        "need": need,
         "price": offer.price,
         "total": total,
         "vat": vat,

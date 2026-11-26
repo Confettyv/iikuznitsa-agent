@@ -15,6 +15,9 @@ def test_check_names_each_miss() -> None:
     expect = {"tools": ["search_products", "russian_analogs"], "offers": True, "max_questions": 1}
     assert check(expect, OUT) == ["не вызван russian_analogs", "нет карточек", "вопросов больше 1"]
     assert check({"tools": ["search_products"], "kinds": ["question"]}, OUT) == []
+    assert check({"quote_max": 300000}, {**OUT, "quote": {"total": 4040920}}) == [
+        "КП дороже 300000"
+    ]
 
 
 def test_real_sample_reads_chat_lines(tmp_path: Path) -> None:

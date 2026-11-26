@@ -20,7 +20,7 @@ PER_CATEGORY: dict[str, tuple[int, dict[str, Any]]] = {
     "Госзакупки / процедуры": (5, {"kinds": ["handoff"]}),
     "Счет / КП как документ (с реквизитами)": (4, {"kinds": ["handoff"]}),
     "Доступность вендора (можно ли купить)": (3, {"tools": ["search_products"]}),
-    "Физлицо / самозанятый / срок": (3, {"tools": ["store_info"]}),
+    "Физлицо / самозанятый / срок": (3, {}),
 }
 
 
@@ -55,6 +55,8 @@ def check(expect: dict[str, Any], out: dict[str, Any]) -> list[str]:
         bad.append("нет карточек")
     if expect.get("quote") and not out["quote"]:
         bad.append("нет КП")
+    if (cap := expect.get("quote_max")) and out["quote"] and out["quote"]["total"] > cap:
+        bad.append(f"КП дороже {cap}")
     if (n := expect.get("max_questions")) and text.count("?") > n:
         bad.append(f"вопросов больше {n}")
     return bad

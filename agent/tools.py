@@ -6,6 +6,7 @@
 
 import json
 import os
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -105,12 +106,16 @@ def _analogs(ctx: Ctx, args: dict[str, Any]) -> Any:
     offer = catalog().offer(args["offer_id"])
     if offer is None:
         raise ToolError("нет такого товара")
-    return [g.summary() for g in catalog().analogs(offer)] or "российских аналогов в каталоге нет"
+    return {
+        "product": offer.name,
+        "product_is_russian": offer.domestic or False,
+        "analogs": [g.summary() for g in catalog().analogs(offer)] or "в каталоге нет",
+    }
 
 
 def _info(ctx: Ctx, args: dict[str, Any]) -> Any:
-    words = set(args["topic"].lower().split())
-    found = {k: v for k, v in INFO["topics"].items() if words & set(k.split())}
+    stems = {w[:4] for w in re.findall(r"\w+", args["topic"].lower()) if len(w) > 3}
+    found = {k: v for k, v in INFO["topics"].items() if stems & {w[:4] for w in k.split()}}
     if not found:
         raise ToolError("нет такой темы, темы: " + ", ".join(INFO["topics"]))
     return {"source": INFO["source"], **found}
