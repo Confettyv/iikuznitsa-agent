@@ -32,6 +32,8 @@ MONEY = re.compile(
 CLAIMS = re.compile(r"\b(я\s+)?(оформила|оплатила|отменила|перевела\s+деньги)\b", re.I)
 HIDDEN = "[контакт скрыт]"
 
+PRICE = re.compile(r"\d[\d\s.,]*\s?(₽|руб)", re.I)
+
 
 def issues(text: str) -> list[str]:
     found: list[str] = []
@@ -39,6 +41,8 @@ def issues(text: str) -> list[str]:
         found.append("контакт или призыв связаться вне площадки")
     if MONEY.search(text):
         found.append("обещание денег или бесплатной работы: это решают люди")
+    if PRICE.search(text):
+        found.append("цена в тексте: цены показывают карточки offers, в тексте их не пиши")
     if CLAIMS.search(text):
         found.append("сказано, что действие уже сделано: агент только предлагает")
     return found

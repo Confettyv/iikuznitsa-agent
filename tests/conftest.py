@@ -63,3 +63,17 @@ def make_agent() -> Callable[..., tuple[Agent, ScriptedModel]]:
         return Agent(settings, Usage(":memory:"), model), model
 
     return make
+
+
+@pytest.fixture(scope="session", autouse=True)
+def fixture_catalog(tmp_path_factory: pytest.TempPathFactory) -> None:
+    import os
+    from pathlib import Path
+
+    from agent import tools
+    from agent.build_index import build
+
+    db = tmp_path_factory.mktemp("catalog") / "catalog.sqlite3"
+    build(Path(__file__).parent / "fixtures" / "feed.xml", db)
+    os.environ["CATALOG_DB"] = str(db)
+    tools.catalog.cache_clear()

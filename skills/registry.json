@@ -3,19 +3,13 @@
     "id": "base",
     "kinds": ["message"],
     "instructions": "base.md",
-    "tools": [],
+    "tools": [
+      "search_products", "product_variants", "find_categories", "category_products",
+      "russian_analogs", "store_info"
+    ],
     "model": "cheap",
-    "max_rounds": 1,
+    "max_rounds": 6,
     "default": true
-  },
-  {
-    "id": "faq",
-    "kinds": ["message"],
-    "instructions": "faq.md",
-    "tools": ["faq", "now"],
-    "model": "cheap",
-    "max_rounds": 3,
-    "match_phrases": ["доставк", "оплат", "возврат", "вернуть товар", "сколько везти"]
   },
   {
     "id": "smalltalk",

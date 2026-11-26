@@ -18,3 +18,4 @@ __pycache__/
 /INDEX.md
 /AGENTS.md
 /.claude/
+*.egg-info/

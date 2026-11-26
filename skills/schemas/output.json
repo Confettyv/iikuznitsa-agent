@@ -5,17 +5,30 @@
   "properties": {
     "messages": {
       "type": "array",
-      "maxItems": 3,
+      "minItems": 1,
+      "maxItems": 2,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["kind", "text"],
         "properties": {
-          "kind": {"enum": ["answer", "handoff", "info"]},
-          "text": {"type": "string", "minLength": 1, "maxLength": 1500}
+          "kind": {"enum": ["answer", "question", "handoff", "info"]},
+          "text": {"type": "string", "minLength": 1, "maxLength": 1200}
         }
       }
     },
-    "memory": {"type": "string", "maxLength": 2000}
+    "offers": {"type": "array", "maxItems": 3, "items": {"type": "integer"}},
+    "quick_replies": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {"type": "string", "minLength": 1, "maxLength": 40}
+    },
+    "quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offer", "qty"],
+      "properties": {"offer": {"type": "integer"}, "qty": {"type": "integer", "minimum": 1}}
+    },
+    "memory": {"type": "string", "maxLength": 1500}
   }
 }

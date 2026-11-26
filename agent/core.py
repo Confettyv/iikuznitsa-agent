@@ -59,6 +59,7 @@ class Run:
     cached: int = 0
     out: int = 0
     tools: int = 0
+    trace: list[dict[str, Any]] = field(default_factory=list)
     started: float = field(default_factory=time.monotonic)
 
     def add(self, reply: Reply) -> None:
@@ -106,11 +107,15 @@ class Agent:
                 self._budget(req)
                 raw = self._think(req, skill, run)
             res["messages"], res["memory"] = self._finish(skill, raw)
+            res["offers"] = raw.get("offers", [])
+            res["quick_replies"] = raw.get("quick_replies", [])
+            res["quote"] = raw.get("quote")
         except Stop as e:
             res["error"] = {"code": e.code, "text": e.text}
             if e.code == "budget":
                 res["messages"] = [{"kind": "info", "text": BUDGET_TEXT}]
         res["usage"] = run.usage()
+        res["steps"] = run.trace
         self._audit(req, skill, run)
         return res
 
@@ -200,7 +205,7 @@ class Agent:
             {"role": "user", "content": self.user_prompt(req, budget)},
         ]
         specs = [agent_tools.TOOLS[t].spec() for t in skill.tools]
-        ctx = agent_tools.Ctx(user_id=req.user_id, data=req.data)
+        ctx = agent_tools.Ctx(user_id=req.user_id, data=req.data, trace=run.trace)
         draft = self._model_name(skill, skill.draft_model) if skill.draft_model else model
         if draft != model:
             # Черновик быстрой моделью (без рассуждений: 2 с вместо 10): годный ответ уходит

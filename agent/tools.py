@@ -5,12 +5,16 @@
 """
 
 import json
+import os
+import time
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 from agent import schema
+from agent.catalog import Catalog
 
 
 class ToolError(RuntimeError):
@@ -23,6 +27,7 @@ class Ctx:
 
     user_id: int
     data: dict[str, Any]
+    trace: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -52,36 +57,118 @@ def _params(required: tuple[str, ...] = (), **props: dict[str, Any]) -> dict[str
     }
 
 
-# --- инструменты проекта: заменить своими ---
+# --- инструменты магазина: цены и состав только из фида, вопросы считает код ---
 
-FAQ = {
-    "доставка": "Доставка 1-3 дня по городу, бесплатно от 3000 ₽.",
-    "оплата": "Оплата картой на сайте или при получении.",
-    "возврат": "Возврат в течение 14 дней, если товар не использовался.",
-}
+ROOT = Path(__file__).resolve().parent.parent
+INFO = json.loads((ROOT / "skills" / "store_info.json").read_text(encoding="utf-8"))
 
 
-def _now(ctx: Ctx, _: dict[str, Any]) -> Any:
-    return {"utc": datetime.now(UTC).isoformat(timespec="minutes")}
+@cache
+def catalog() -> Catalog:
+    return Catalog(ROOT / os.environ.get("CATALOG_DB", "data/catalog.sqlite3"))
 
 
-def _faq(ctx: Ctx, args: dict[str, Any]) -> Any:
-    topic = args["topic"].lower()
-    found = {k: v for k, v in FAQ.items() if k in topic or topic in k}
+def _search(ctx: Ctx, args: dict[str, Any]) -> Any:
+    groups = catalog().search(args["query"], 5, bool(args.get("domestic")))
+    if not groups:
+        raise ToolError("ничего не найдено: переформулируй запрос или поищи категорию")
+    return [g.summary() for g in groups]
+
+
+def _variants(ctx: Ctx, args: dict[str, Any]) -> Any:
+    group = catalog().group(args["group"])
+    if not group.offers:
+        raise ToolError("нет такой группы")
+    narrowed = group.narrow(args.get("chosen") or {})
+    axes = narrowed.axes()
+    return {
+        "title": group.title,
+        "variants_left": len(narrowed.offers),
+        "ask_about": {k: v[:12] for k, v in axes.items()},
+        "offers": [o.card() for o in narrowed.offers[:5]],
+    }
+
+
+def _categories(ctx: Ctx, args: dict[str, Any]) -> Any:
+    found = catalog().categories(args["query"])
     if not found:
-        raise ToolError(f"нет ответа по теме «{args['topic']}», темы: {', '.join(FAQ)}")
+        raise ToolError("категории не найдены: попробуй другие слова")
     return found
 
+
+def _in_category(ctx: Ctx, args: dict[str, Any]) -> Any:
+    groups = catalog().in_category(args["category"], bool(args.get("domestic")), 5)
+    return [g.summary() for g in groups]
+
+
+def _analogs(ctx: Ctx, args: dict[str, Any]) -> Any:
+    offer = catalog().offer(args["offer_id"])
+    if offer is None:
+        raise ToolError("нет такого товара")
+    return [g.summary() for g in catalog().analogs(offer)] or "российских аналогов в каталоге нет"
+
+
+def _info(ctx: Ctx, args: dict[str, Any]) -> Any:
+    words = set(args["topic"].lower().split())
+    found = {k: v for k, v in INFO["topics"].items() if words & set(k.split())}
+    if not found:
+        raise ToolError("нет такой темы, темы: " + ", ".join(INFO["topics"]))
+    return {"source": INFO["source"], **found}
+
+
+INT = {"type": "integer"}
+QUERY = {"type": "string", "minLength": 2, "maxLength": 120}
+FLAG = {"type": "boolean"}
 
 TOOLS: dict[str, Tool] = {
     t.name: t
     for t in (
-        Tool("now", "Текущие дата и время UTC.", _params(), _now),
         Tool(
-            "faq",
-            "Ответ из базы знаний по теме: доставка, оплата, возврат.",
-            _params(("topic",), topic={"type": "string", "minLength": 2, "maxLength": 50}),
-            _faq,
+            "search_products",
+            "Поиск продукта по названию или словам. Возвращает группы: название, вендор, "
+            "категория, число вариантов, цены от-до, признак российского ПО и оси, по которым "
+            "варианты различаются. domestic=true ищет только российское ПО.",
+            _params(("query",), query=QUERY, domestic=FLAG),
+            _search,
+        ),
+        Tool(
+            "product_variants",
+            "Сузить группу по ответам клиента. chosen: {ось: значение} из ask_about; для "
+            "количества пользователей или узлов передай число. Возвращает оставшиеся оси "
+            "(о них и спрашивать) и до 5 вариантов с ценой.",
+            _params(
+                ("group",),
+                group=INT,
+                chosen={"type": "object", "additionalProperties": {"type": "string"}},
+            ),
+            _variants,
+        ),
+        Tool(
+            "find_categories",
+            "Категории каталога по задаче клиента (например «резервное копирование», "
+            "«антивирус для организаций», «почтовый сервер»).",
+            _params(("query",), query=QUERY),
+            _categories,
+        ),
+        Tool(
+            "category_products",
+            "Ходовые продукты категории, доступные к заказу.",
+            _params(("category",), category=INT, domestic=FLAG),
+            _in_category,
+        ),
+        Tool(
+            "russian_analogs",
+            "Российские аналоги товара из каталога с основанием (реестр, раздел, производитель).",
+            _params(("offer_id",), offer_id=INT),
+            _analogs,
+        ),
+        Tool(
+            "store_info",
+            "Правила магазина: оформление заказа, юрлицо счет документы, физлицо оплата, "
+            "доставка сроки, скидки, предзаказ, статус заказа, госзакупки тендер, "
+            "лицензирование консультация.",
+            _params(("topic",), topic=QUERY),
+            _info,
         ),
     )
 }
@@ -102,10 +189,13 @@ def call(ctx: Ctx, name: str, raw_args: str, *, cap: int) -> str:
     problems = schema.errors(args, tool.params)
     if problems:
         return json.dumps({"error": "; ".join(problems)}, ensure_ascii=False)
+    started = time.perf_counter()
     try:
         out = tool.run(ctx, args)
     except ToolError as e:
-        return json.dumps({"error": str(e)}, ensure_ascii=False)
+        out = {"error": str(e)}
+    ms = round((time.perf_counter() - started) * 1000)
+    ctx.trace.append({"tool": name, "args": args, "ms": ms})
     text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False)
     if len(text) > cap:
         text = text[:cap] + f"\n…(обрезано, всего {len(text)} знаков)"
