@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<yml_catalog date="2026-11-25 14:12"><shop><categories>
+<category id="1">Сеть и интернет</category>
+<category id="2" parentId="1">Почтовые серверы</category>
+<category id="3" parentId="1">Российская коммуникационная платформа (Импортозамещение)</category>
+</categories><offers>
+<offer id="10" group_id="100" available="true"><name>Mailer Inc. Mailer (лицензия на 1 год), 10 пользователей</name><vendor>Mailer Inc.</vendor><url>https://example.test/10</url><price>1000</price><categoryId>2</categoryId><description>Срок действия: 12 мес.</description><param name="Срок действия">12 мес.</param><param name="Тип лицензии">Полная версия</param><param name="К-во пользователей до">10</param><param name="Тип продукта">софт</param></offer>
+<offer id="11" group_id="100" available="true"><name>Mailer Inc. Mailer (лицензия на 1 год), 50 пользователей</name><vendor>Mailer Inc.</vendor><url>https://example.test/11</url><price>4000</price><categoryId>2</categoryId><param name="Срок действия">12 мес.</param><param name="Тип лицензии">Полная версия</param><param name="К-во пользователей до">50</param><param name="Тип продукта">софт</param></offer>
+<offer id="12" group_id="100" available="true"><name>Mailer Inc. Mailer (продление на 1 год), 50 пользователей</name><vendor>Mailer Inc.</vendor><url>https://example.test/12</url><price>3000</price><categoryId>2</categoryId><param name="Срок действия">12 мес.</param><param name="Тип лицензии">Продление</param><param name="К-во пользователей до">50</param><param name="Тип продукта">софт</param></offer>
+<offer id="13" group_id="100" available="false"><name>Mailer Inc. Mailer (лицензия на 2 года), 50 пользователей</name><vendor>Mailer Inc.</vendor><url>https://example.test/13</url><price>0.00</price><categoryId>2</categoryId><param name="Срок действия">24 мес.</param><param name="Тип лицензии">Полная версия</param><param name="К-во пользователей до">50</param><param name="Тип продукта">другое или отсутствует</param></offer>
+<offer id="20" group_id="200" available="true"><name>РусПочта Сервер (лицензия), 1 пользователь</name><vendor>ООО «РусПочта»</vendor><url>https://example.test/20</url><price>500</price><categoryId>3</categoryId><param name="Номер записи в реестре отечественного ПО">777</param></offer>
+</offers></shop></yml_catalog>
