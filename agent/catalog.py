@@ -45,6 +45,17 @@ STOP = {
     "the",
     "for",
 }
+PACK_KEYS = ("К-во пользователей до", "К-во узлов")
+NOT_NEW = (
+    "академ",
+    "продлен",
+    "образоват",
+    "учебн",
+    "миграц",
+    "cross-grade",
+    "upgrade",
+    "обновлен",
+)
 COLUMNS = (
     "o.id, o.grp, o.available, o.name, o.vendor, o.url, o.price, o.cat, c.path, o.params, "
     "o.registry, o.domestic"
@@ -69,6 +80,20 @@ class Offer:
     @property
     def priced(self) -> bool:
         return self.available and self.price > 0
+
+    @property
+    def pack(self) -> int | None:
+        for key in PACK_KEYS:
+            value = self.params.get(key, "")
+            if value.isdigit() and re.search(rf"(?<!\d){value}(?!\d)", self.name):
+                return int(value)
+        return None
+
+    def packs(self, need: int) -> int:
+        return -(-need // self.pack) if self.pack else need
+
+    def fits(self, need: int) -> bool:
+        return self.pack is not None or not any(k in self.params for k in PACK_KEYS)
 
     def card(self) -> dict[str, Any]:
         return {

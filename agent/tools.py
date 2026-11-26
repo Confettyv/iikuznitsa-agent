@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from agent import schema
-from agent.catalog import Catalog
+from agent.catalog import NOT_NEW, Catalog
 
 
 class ToolError(RuntimeError):
@@ -98,8 +98,22 @@ def _categories(ctx: Ctx, args: dict[str, Any]) -> Any:
 
 
 def _in_category(ctx: Ctx, args: dict[str, Any]) -> Any:
-    groups = catalog().in_category(args["category"], bool(args.get("domestic")), 5)
-    return [g.summary() for g in groups]
+    users, budget = args.get("users"), args.get("budget")
+    groups = catalog().in_category(args["category"], bool(args.get("domestic")), 20 if users else 5)
+    if not users:
+        return [g.summary() for g in groups]
+    found = []
+    for g in groups:
+        fits = sorted(
+            (o.price * o.packs(users), o.id, o.name)
+            for o in g.offers
+            if o.priced and o.fits(users) and not any(w in o.name.lower() for w in NOT_NEW)
+        )
+        fits = [f for f in fits if not budget or f[0] <= budget]
+        if fits:
+            total, oid, name = fits[0]
+            found.append({**g.summary(), "fit": {"offer": oid, "name": name, "total": total}})
+    return found[:5] or "в категории нет новых лицензий под это число пользователей и бюджет"
 
 
 def _analogs(ctx: Ctx, args: dict[str, Any]) -> Any:
@@ -157,8 +171,9 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "category_products",
-            "Ходовые продукты категории, доступные к заказу.",
-            _params(("category",), category=INT, domestic=FLAG),
+            "Ходовые продукты категории, доступные к заказу. С users (и budget в ₽) — только новые "
+            "лицензии, закрывающие столько пользователей в бюджете; fit — лучшая позиция и итог.",
+            _params(("category",), category=INT, domestic=FLAG, users=INT, budget=INT),
             _in_category,
         ),
         Tool(
