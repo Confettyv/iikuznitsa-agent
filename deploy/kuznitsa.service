@@ -1,0 +1,21 @@
+[Unit]
+Description=kuznitsa stand
+After=network-online.target
+
+[Service]
+User=kuznitsa
+WorkingDirectory=/opt/kuznitsa
+EnvironmentFile=/etc/kuznitsa.env
+Environment=PORT=8102 DATA_DIR=/var/lib/kuznitsa CATALOG_DB=/var/lib/kuznitsa/catalog.sqlite3 USAGE_DB=/var/lib/kuznitsa/usage.sqlite3
+ExecStart=/usr/bin/python3 -m agent.web
+Restart=always
+RestartSec=3
+StateDirectory=kuznitsa
+MemoryMax=128M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

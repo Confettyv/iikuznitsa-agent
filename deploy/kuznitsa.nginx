@@ -1,0 +1,15 @@
+map $request_method $kuznitsa_post { POST $binary_remote_addr; default ""; }
+limit_req_zone $kuznitsa_post zone=kuznitsa_post:1m rate=10r/m;
+server {
+    listen 80;
+    listen [::]:80;
+    server_name kuznitsa.paira.ru;
+    client_max_body_size 2m;
+    location / {
+        proxy_pass http://127.0.0.1:8102;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 120s;
+        limit_req zone=kuznitsa_post burst=10 nodelay;
+    }
+}
