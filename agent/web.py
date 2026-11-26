@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import threading
 from collections import OrderedDict
 from datetime import date, timedelta
@@ -21,6 +22,7 @@ CARD_PARAMS = 4
 HISTORY_TURNS = 6
 SESSIONS_MAX = 2000
 TEXT_MAX = 1000
+PAGE = re.compile(r"store\.softline\.ru/[\w/.-]{0,120}")
 PRICE_IN = float(os.environ.get("PRICE_IN_RUB_1M", "0"))
 PRICE_OUT = float(os.environ.get("PRICE_OUT_RUB_1M", "0"))
 
@@ -78,9 +80,12 @@ def cost(usage: dict[str, Any]) -> float:
     return round((int(usage["in"]) * PRICE_IN + int(usage["out"]) * PRICE_OUT) / 1e6, 4)
 
 
-def reply(agent: Agent, state: dict[str, Any], sid: str, text: str) -> dict[str, Any]:
+def reply(
+    agent: Agent, state: dict[str, Any], sid: str, text: str, page: str = ""
+) -> dict[str, Any]:
     history = "\n".join(state["history"][-HISTORY_TURNS:])
-    req = Request("message", text, 0, f"chat:{sid}", memory=state["memory"], history=history)
+    data = {"page": page} if PAGE.fullmatch(page) else {}
+    req = Request("message", text, 0, f"chat:{sid}", data, state["memory"], history)
     res = agent.handle(req)
     if res["memory"]:
         state["memory"] = res["memory"]
@@ -136,7 +141,8 @@ class Handler(BaseHTTPRequestHandler):
         state = self.sessions.get(sid)
         with state["lock"]:
             try:
-                self.send_json(200, reply(self.agent, state, sid, text))
+                page = str(body.get("page", ""))
+                self.send_json(200, reply(self.agent, state, sid, text, page))
             except Exception:
                 log.exception("chat failed")
                 self.send_json(500, {"error": "не получилось ответить"})

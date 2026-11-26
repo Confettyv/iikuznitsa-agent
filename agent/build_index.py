@@ -95,9 +95,7 @@ def build(feed: Path, db_path: Path) -> int:
         "insert into categories values (?,?,?,?)",
         [(cid, parent, name, paths[cid]) for cid, (parent, name) in cats.items()],
     )
-    db.executemany(
-        "insert into categories_fts(rowid, path) values (?,?)", list(paths.items())
-    )
+    db.executemany("insert into categories_fts(rowid, path) values (?,?)", list(paths.items()))
     rows = db.execute("select id, name, vendor, cat, descr from offers").fetchall()
     db.executemany(
         "insert into offers_fts(rowid, name, vendor, path, descr) values (?,?,?,?,?)",

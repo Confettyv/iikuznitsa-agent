@@ -6,10 +6,44 @@ from pathlib import Path
 from typing import Any
 
 STOP = {
-    "нужен", "нужна", "нужно", "нужны", "хочу", "хотим", "купить", "сколько", "стоит", "цена",
-    "цену", "стоимость", "для", "на", "и", "в", "с", "по", "или", "а", "есть", "ли", "мне", "нам",
-    "лицензия", "лицензии", "лицензию", "программа", "подскажите", "пожалуйста", "добрый", "день",
-    "здравствуйте", "какая", "какой", "какие", "the", "for",
+    "нужен",
+    "нужна",
+    "нужно",
+    "нужны",
+    "хочу",
+    "хотим",
+    "купить",
+    "сколько",
+    "стоит",
+    "цена",
+    "цену",
+    "стоимость",
+    "для",
+    "на",
+    "и",
+    "в",
+    "с",
+    "по",
+    "или",
+    "а",
+    "есть",
+    "ли",
+    "мне",
+    "нам",
+    "лицензия",
+    "лицензии",
+    "лицензию",
+    "программа",
+    "подскажите",
+    "пожалуйста",
+    "добрый",
+    "день",
+    "здравствуйте",
+    "какая",
+    "какой",
+    "какие",
+    "the",
+    "for",
 }
 COLUMNS = (
     "o.id, o.grp, o.available, o.name, o.vendor, o.url, o.price, o.cat, c.path, o.params, "
@@ -63,11 +97,7 @@ class Group:
             for key, value in offer.params.items():
                 values.setdefault(key, set()).add(value)
         missing = {k for k in values if any(k not in o.params for o in self.offers)}
-        return {
-            k: sorted(v, key=sort_key)
-            for k, v in values.items()
-            if len(v) > 1 or k in missing
-        }
+        return {k: sorted(v, key=sort_key) for k, v in values.items() if len(v) > 1 or k in missing}
 
     def narrow(self, chosen: dict[str, str]) -> "Group":
         offers = list(self.offers)
@@ -120,7 +150,8 @@ def stem(word: str) -> str:
 
 def fts_query(text: str, joiner: str) -> str:
     words = [
-        w for w in re.findall(r"\w+", text.lower())
+        w
+        for w in re.findall(r"\w+", text.lower())
         if w not in STOP and len(w) > 1 and not (w.isdigit() and len(w) < 4)
     ]
     return f" {joiner} ".join(stem(w) for w in words)
@@ -136,8 +167,20 @@ class Catalog:
             args,
         ).fetchall()
         return [
-            Offer(r[0], r[1], bool(r[2]), r[3], r[4], r[5], r[6], r[7], r[8] or "",
-                  json.loads(r[9]), r[10], r[11])
+            Offer(
+                r[0],
+                r[1],
+                bool(r[2]),
+                r[3],
+                r[4],
+                r[5],
+                r[6],
+                r[7],
+                r[8] or "",
+                json.loads(r[9]),
+                r[10],
+                r[11],
+            )
             for r in rows
         ]
 
@@ -213,7 +256,8 @@ class Catalog:
             if len(found) >= limit:
                 break
             found += [
-                g for g in self.in_category(cat, domestic=True, limit=limit)
+                g
+                for g in self.in_category(cat, domestic=True, limit=limit)
                 if g.grp not in {f.grp for f in found}
             ]
         return [g for g in found if g.grp != offer.grp][:limit]
