@@ -20,6 +20,7 @@ ANALOG = re.compile(
 NAME_WORDS = 6
 CHOICES = 6
 HELP_WORDS = 16
+SAME_QUESTION = 0.6
 HELP = [(k, re.compile(v["ask"])) for k, v in INFO["topics"].items() if v["ask"]]
 
 
@@ -122,14 +123,32 @@ def help_reply(said: str) -> tuple[str, dict[str, Any]]:
     return topic, {"text": text, "offers": [], "quick_replies": []}
 
 
-def answer(text: str) -> dict[str, Any] | None:
+def stems(text: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"\w+", clean(text)) if len(w) > 3 and w not in STOP}
+
+
+def confirmed_reply(said: str, saved: list[dict[str, Any]]) -> tuple[str, dict[str, Any]]:
+    asked = stems(said)
+    if len(asked) < 2 or len(said.split()) > HELP_WORDS:
+        return "", {}
+    for pair in reversed(saved):
+        known = stems(pair["q"])
+        if len(asked & known) / len(asked | known) >= SAME_QUESTION:
+            text = f"{pair['a']}\n\nОтвет подтверждён менеджером магазина."
+            return pair["q"], {"text": text, "offers": [], "quick_replies": []}
+    return "", {}
+
+
+def answer(text: str, saved: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
     started = time.perf_counter()
     said = clean(text)
     found: dict[str, Any] = {}
     tool = query = ""
-    topic, found = help_reply(said)
+    query, found = confirmed_reply(said, saved or [])
     if found:
-        tool, query = "store_info", topic
+        tool = "confirmed_answers"
+    elif (help := help_reply(said))[1]:
+        tool, (query, found) = "store_info", help
     elif m := ANALOG.match(said):
         tool, query = "russian_analogs", m["name"]
         groups = exact_groups(m["name"], priced=False)

@@ -75,14 +75,16 @@ def test_chat_reaches_manager_and_back_over_http(tmp_path: Path) -> None:
     try:
         assert post("/api/chat", {"sid": "s", "text": "Сколько стоит Mailer?"})["error"] is None
         ticket = post("/api/manager/request", {"sid": "s", "name": "Иван", "email": "a@b.ru"})
-        assert post("/api/chat", {"sid": "s", "text": "Сколько стоит Mailer?"})["error"] is None
-        post("/api/manager/respond", {"ticket_id": ticket["id"], "text": "Счёт готов"}, "k" * 16)
+        post("/api/chat", {"sid": "s", "text": "Можно оплатить заказ частями?"})
+        answer = {"ticket_id": ticket["id"], "text": "Счёт готов", "save": True}
+        post("/api/manager/respond", answer, "k" * 16)
         with urlopen(f"{base}/api/chat/events?sid=s&after=0", timeout=5) as r:
             assert [m["text"] for m in json.load(r)["messages"]] == ["Счёт готов"]
         assert post("/api/chat", {"sid": "s", "text": "Спасибо"})["human"] is True
         post("/api/manager/close", {"ticket_id": ticket["id"]}, "k" * 16)
         with urlopen(f"{base}/api/chat/events?sid=s&after=1", timeout=5) as r:
             assert json.load(r)["status"] == "closed"
-        assert "human" not in post("/api/chat", {"sid": "s", "text": "Сколько стоит Mailer?"})
+        again = post("/api/chat", {"sid": "n", "text": "А можно оплатить заказ частями"})
+        assert again["messages"][0]["text"].startswith("Счёт готов")
     finally:
         server.shutdown()

@@ -65,3 +65,11 @@ def test_help_questions_are_answered_by_code_with_article(text: str, topic: str)
 def test_product_and_invoice_questions_skip_help(text: str) -> None:
     res = fast.answer(text)
     assert not res or res["steps"][0]["tool"] != "store_info"
+
+
+def test_saved_manager_answer_is_reused_for_the_same_question() -> None:
+    saved = [{"q": "Можно оплатить заказ частями в рассрочку?", "a": "Да, через менеджера."}]
+    res = fast.answer("а можно оплатить частями в рассрочку", saved)
+    assert res and res["steps"][0]["tool"] == "confirmed_answers"
+    assert "подтверждён менеджером" in res["messages"][0]["text"]
+    assert fast.answer("Сколько стоит Mailer на 50 пользователей", saved) is None

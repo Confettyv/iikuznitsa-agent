@@ -24,6 +24,24 @@ class ManagerInbox:
         temporary.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
         temporary.replace(self.path)
 
+    def answers(self) -> list[dict[str, Any]]:
+        try:
+            data = json.loads(self.path.with_name("answers.json").read_text(encoding="utf-8"))
+            return data if isinstance(data, list) else []
+        except (OSError, json.JSONDecodeError):
+            return []
+
+    def save_answer(self, ticket: dict[str, Any], answer: str) -> None:
+        asked = [m["text"] for m in ticket.get("messages", []) if m.get("role") == "customer"]
+        if not asked:
+            return
+        with self.lock:
+            rows = [*self.answers(), {"q": asked[-1], "a": answer, "at": self._now()}]
+            path = self.path.with_name("answers.json")
+            temporary = path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+            temporary.replace(path)
+
     def list(self) -> list[dict[str, Any]]:
         with self.lock:
             return sorted(self._read(), key=lambda row: row.get("created_at", ""), reverse=True)

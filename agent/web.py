@@ -120,7 +120,7 @@ def cost(usage: dict[str, Any], settings: config.Settings) -> float:
 
 def reply(
     agent: Agent, state: dict[str, Any], sid: str, text: str, page: str = "", language: str = "ru",
-    selection: dict[str, Any] | None = None,
+    selection: dict[str, Any] | None = None, saved: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     history = "\n".join(state["history"][-HISTORY_TURNS:])
     data: dict[str, Any] = {"language": language}
@@ -134,7 +134,7 @@ def reply(
         if selected:
             data["selected_offer"] = card(selected)
     req = Request("message", text, 0, f"chat:{sid}", data, state["memory"], history)
-    res = fast.answer(text) or agent.handle(req)
+    res = fast.answer(text, saved) or agent.handle(req)
     if res["memory"]:
         state["memory"] = res["memory"]
     said = " ".join(m["text"] for m in res["messages"])
@@ -273,6 +273,8 @@ class Handler(BaseHTTPRequestHandler):
                 ticket = self.manager_inbox.add_message(ticket_id, "manager", text)
                 if ticket is None:
                     return self.send_json(404, {"error": "request not found"})
+                if body.get("save") is True:
+                    self.manager_inbox.save_answer(ticket, text)
                 state = self.sessions.get(ticket["sid"])
                 with state["lock"]:
                     state["ticket_id"] = ticket_id
@@ -348,7 +350,10 @@ class Handler(BaseHTTPRequestHandler):
                     self.manager_inbox.add_message(open_id, "customer", text)
                 if state.get("human") and open_id:
                     return self.send_json(200, {"human": True, "messages": []})
-                result = reply(self.agent, state, sid, text, page, language, body.get("selection"))
+                result = reply(
+                    self.agent, state, sid, text, page, language, body.get("selection"),
+                    self.manager_inbox.answers(),
+                )
                 if open_id:
                     for message in result.get("messages", []):
                         self.manager_inbox.add_message(open_id, "assistant", message["text"])
