@@ -1,136 +1,173 @@
 {
- "size": "1600x900",
- "scale": 1.2,
- "theme": "light",
- "steps": [
-  {
-   "caption": "Softline: около 500 обращений в день в чат магазина и 200 тысяч позиций. Клиент часто не знает, что ему купить",
-   "hold": 6500
-  },
-  {
-   "caption": "Сценарий Б из задания: клиент знает только задачу",
-   "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-   "type": "Не знаю, что нужно, но хотим защитить почту и файлы на 50 сотрудников",
-   "hold": 400
-  },
-  {
-   "eval": "document.getElementById('form').requestSubmit()",
-   "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-   "hold": 300
-  },
-  {
-   "caption": "Один круг вопросов: инфраструктура и бюджет. Плашки сверху отмечают, что сделано по заданию",
-   "hold": 6000
-  },
-  {
-   "caption": "Клиент отвечает своими словами",
-   "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-   "type": "Windows, свой сервер в офисе, бюджет до 300 тысяч, лицензия на год",
-   "hold": 400
-  },
-  {
-   "eval": "document.getElementById('form').requestSubmit()",
-   "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-   "hold": 300
-  },
-  {
-   "caption": "Два варианта из каталога в пределах бюджета, лицензии посчитаны пакетами на 50 ПК",
-   "hold": 8000
-  },
-  {
-   "caption": "Вопрос о российском аналоге",
-   "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-   "type": "А есть ли российский аналог?",
-   "hold": 400
-  },
-  {
-   "eval": "document.getElementById('form').requestSubmit()",
-   "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-   "hold": 300
-  },
-  {
-   "caption": "Российский аналог: по разделам импортозамещения и отметке «российский производитель» в каталоге",
-   "hold": 6500
-  },
-  {
-   "caption": "Клиент выбирает вариант",
-   "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-   "type": "Да, берём первый вариант на 50 пользователей, нужно КП",
-   "hold": 400
-  },
-  {
-   "eval": "document.getElementById('form').requestSubmit()",
-   "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-   "hold": 300
-  },
-  {
-   "caption": "Черновик КП по шаблону из задания: артикул, количество, сумма, НДС, срок действия",
-   "hold": 8000
-  },
-  {
-   "caption": "Скидки и счёт с реквизитами не обещает сам, а передаёт менеджеру магазина",
-   "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-   "type": "Можно скидку 15% и счёт на организацию?",
-   "hold": 400
-  },
-  {
-   "eval": "document.getElementById('form').requestSubmit()",
-   "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-   "hold": 300
-  },
-  {
-   "caption": "Передача менеджеру с тем, что уже выяснено в диалоге",
-   "hold": 6000
-  },
-  {
-   "caption": "Под каждым ответом видно, как искал: шаги по каталогу, время, токены и цена ответа в рублях",
-   "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
-   "hold": 6000
-  },
-  {
-   "caption": "",
-   "reload": true
-  },
-  {
-   "caption": "Сценарий А: клиент знает товар",
-   "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-   "type": "Сколько стоит Windows 11 Pro?",
-   "hold": 400
-  },
-  {
-   "eval": "document.getElementById('form').requestSubmit()",
-   "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-   "hold": 300
-  },
-  {
-   "caption": "Частые точные вопросы код отвечает без модели: десятки миллисекунд и 0 ₽",
-   "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
-   "hold": 6500
-  },
-  {
-   "caption": "Ещё один быстрый ответ кодом",
-   "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-   "type": "Есть ли российский аналог Microsoft Office?",
-   "hold": 400
-  },
-  {
-   "eval": "document.getElementById('form').requestSubmit()",
-   "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-   "hold": 300
-  },
-  {
-   "caption": "Российские аналоги с карточками и ценами из каталога",
-   "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
-   "hold": 6000
-  },
-  {
-   "caption": "Ответ модели стоит 0,07 ₽, ответ кодом 0 ₽. Прогон: 13 из 13 сценариев задания, 42 из 43 вместе с реальными обращениями",
-   "hold": 7000
-  },
-  {
-   "caption": "Встраивается в чат магазина: каталог берётся из фида YML, подходит любая OpenAI-совместимая модель",
-   "hold": 6000
-  }
- ],
- "captionCss": "left:auto;right:28px;bottom:auto;top:150px;transform:none;width:330px;text-align:left;font-size:21px;padding:16px 18px"
+  "size": "1600x900",
+  "scale": 1.2,
+  "theme": "light",
+  "steps": [
+    {
+      "caption": "Softline: около 500 обращений в день в чат магазина и 200 тысяч позиций. Клиент часто не знает, что ему купить",
+      "hold": 6500
+    },
+    {
+      "caption": "Сценарий Б из задания: клиент знает только задачу",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "Не знаю, что нужно, но хотим защитить почту и файлы на 50 сотрудников",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Один круг вопросов: инфраструктура и бюджет. Плашки сверху отмечают, что сделано по заданию",
+      "hold": 6000
+    },
+    {
+      "caption": "Клиент отвечает своими словами",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "Windows, свой сервер в офисе, бюджет до 300 тысяч, лицензия на год",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Два варианта из каталога в пределах бюджета, лицензии посчитаны пакетами на 50 ПК",
+      "hold": 8000
+    },
+    {
+      "caption": "Вопрос о российском аналоге",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "А есть ли российский аналог?",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Российский аналог: по разделам импортозамещения и отметке «российский производитель» в каталоге",
+      "hold": 6500
+    },
+    {
+      "caption": "Клиент выбирает вариант",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "Да, берём первый вариант на 50 пользователей, нужно КП",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Черновик КП по шаблону из задания: артикул, количество, сумма, НДС, срок действия",
+      "hold": 8000
+    },
+    {
+      "caption": "Скидки и счёт с реквизитами не обещает сам, а передаёт менеджеру магазина",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "Можно скидку 15% и счёт на организацию?",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Передача менеджеру с тем, что уже выяснено в диалоге",
+      "hold": 6000
+    },
+    {
+      "caption": "Клиент сам отправляет заявку: переписка и черновик КП уходят в кабинет менеджера",
+      "eval": "callManager()",
+      "hold": 900
+    },
+    {
+      "type": "Анна Смирнова",
+      "into": "#mgr-name",
+      "delay": 45
+    },
+    {
+      "type": "zakupki@example.ru",
+      "into": "#mgr-contact",
+      "delay": 40,
+      "hold": 700
+    },
+    {
+      "eval": "document.getElementById('mgr-form').requestSubmit()",
+      "until": "ticket && document.querySelector('.bubble.manager')",
+      "hold": 3500
+    },
+    {
+      "caption": "Менеджер отвечает в кабинете /manager, ответ приходит клиенту в тот же чат",
+      "eval": "fetch('/api/manager/respond',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer __KEY__'},body:JSON.stringify({ticket_id:ticket,text:\"Добрый день! Скидку 15% на 50 лицензий согласую сегодня, счёт на организацию пришлю на почту.\"})})",
+      "until": "document.querySelectorAll('.bubble.manager').length >= 2",
+      "hold": 6500
+    },
+    {
+      "caption": "Под каждым ответом видно, как искал: шаги по каталогу, время, токены и цена ответа в рублях",
+      "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
+      "hold": 6000
+    },
+    {
+      "caption": "",
+      "reload": true
+    },
+    {
+      "caption": "Сценарий А: клиент знает товар",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "Сколько стоит Windows 11 Pro?",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Частые точные вопросы код отвечает без модели: десятки миллисекунд и 0 ₽",
+      "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
+      "hold": 6500
+    },
+    {
+      "caption": "Ещё один быстрый ответ кодом",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "Есть ли российский аналог Microsoft Office?",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Российские аналоги с карточками и ценами из каталога",
+      "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
+      "hold": 6000
+    },
+    {
+      "caption": "Кабинет менеджера: заявка с перепиской, выбранным товаром и КП",
+      "eval": "sessionStorage.setItem('paira-manager-key','__KEY__'); location.href = '/manager'",
+      "hold": 3500
+    },
+    {
+      "eval": "document.querySelector('#requests button, #requests li, #requests [role=button]')?.click()",
+      "hold": 7000
+    },
+    {
+      "caption": "Ответ модели стоит 0,07 ₽, ответ кодом 0 ₽. Прогон: 13 из 13 сценариев задания, 42 из 43 вместе с реальными обращениями",
+      "hold": 7000
+    },
+    {
+      "caption": "Встраивается в чат магазина: каталог берётся из фида YML, подходит любая OpenAI-совместимая модель",
+      "hold": 6000
+    }
+  ],
+  "captionCss": "left:auto;right:28px;bottom:auto;top:150px;transform:none;width:330px;text-align:left;font-size:21px;padding:16px 18px",
+  "maxGap": 0.06
 }
