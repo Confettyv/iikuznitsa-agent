@@ -104,6 +104,7 @@ button { font: inherit; letter-spacing: inherit; cursor: pointer; touch-action: 
 .task small { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .side-foot { margin-top: auto; display: grid; gap: 10px; font-size: 13px; color: var(--muted); }
 .side-foot p { margin: 0; padding: 0 6px; }
+.bubble a { color: var(--brand); overflow-wrap: anywhere; }
 .req { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); color: var(--text); font-weight: 600; }
 .req::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
 .req.active::before { background: var(--ok); }
@@ -115,10 +116,13 @@ header .wrap { display: flex; align-items: center; justify-content: space-betwee
 .lead { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .plain { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--text); display: grid; place-items: center; }
 .progress { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.top-actions { display: flex; align-items: center; gap: 10px; }
+.call-top { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; }
+@media (max-width: 479px) { .progress { display: none; } }
 @media (min-width: 1000px) {
   :root { --side: 300px; }
   .side { transform: none; visibility: visible; box-shadow: 1px 0 0 var(--line); }
-  .lead .brand, .lead .plain, .progress, .shade { display: none; }
+  .lead .brand, .lead .plain, .top-actions, .shade { display: none; }
 }
 main { flex: 1; overflow-y: auto; }
 #log { display: flex; flex-direction: column; gap: 18px; padding-top: 8px; padding-bottom: 24px; }
@@ -283,7 +287,10 @@ details.steps code { font-size: 12px; overflow-wrap: anywhere; }
       <button class="plain" id="menu" type="button" aria-label="Ход подбора" aria-controls="side" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
       <div class="brand"><div><b>Консультант по ПО</b></div></div>
     </div>
-    <span class="progress" id="progress"></span>
+    <div class="top-actions">
+      <span class="progress" id="progress"></span>
+      <button class="call-top" id="call-top" type="button">Менеджер</button>
+    </div>
   </div>
 </header>
 <main id="main">
@@ -330,6 +337,7 @@ const EXAMPLES = [
   ["Знаю только задачу", "Не знаю, что нужно: хотим защитить почту и файлы на 50 сотрудников"],
   ["Знаю программу", "Сколько стоит Windows 11 Pro?"],
   ["Нужна замена", "Есть ли российский аналог Microsoft Office?"],
+  ["Вопрос о заказе", "Где взять ключ после оплаты?"],
 ];
 const sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
 let busy = false;
@@ -437,12 +445,17 @@ function task(t) {
     el("li", { class: ok ? "done" : "" }, el("div", {}, el("b", {}, label), el("small", {}, hint), el("span", { class: "sr" }, ok ? ": готово" : ": ещё нет")))));
 }
 
+const LINK = /(https:\/\/(?:docs|store)\.softline\.(?:com|ru)\/[^\s]*[^\s.,)])/;
+function linked(text) {
+  return text.split(LINK).map((part, i) => i % 2 ? el("a", { href: part, target: "_blank", rel: "noopener" }, part) : part);
+}
+
 function bot(data) {
   const wrap = botMsg();
   for (const m of data.messages || []) {
     const bubble = el("div", { class: "bubble" + (m.kind === "handoff" ? " handoff" : "") });
     if (m.kind === "handoff") bubble.append(el("strong", {}, "Нужен менеджер"));
-    bubble.append(m.text);
+    bubble.append(...linked(m.text));
     if (m.kind === "handoff" && !ticket) bubble.append(el("button", { type: "button", class: "btn ghost", onclick: callManager }, "Передать менеджеру"));
     wrap.append(bubble);
   }
@@ -570,6 +583,7 @@ mgrForm.addEventListener("submit", async (e) => {
 });
 document.getElementById("mgr-cancel").addEventListener("click", () => mgr.close());
 document.getElementById("call").addEventListener("click", callManager);
+document.getElementById("call-top").addEventListener("click", callManager);
 
 form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
 input.addEventListener("keydown", (e) => {
