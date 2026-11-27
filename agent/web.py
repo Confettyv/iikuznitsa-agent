@@ -192,15 +192,18 @@ class Handler(BaseHTTPRequestHandler):
                 after = max(0, int((query.get("after") or ["0"])[0]))
             except ValueError:
                 after = 0
-            ticket = self.manager_inbox.by_sid(sid)
+            last_id = self.sessions.get(sid).get("ticket_id") or ""
+            ticket = self.manager_inbox.by_sid(sid) or self.manager_inbox.by_id(last_id)
             messages = ticket.get("messages", []) if ticket else []
             replies = [m for m in messages if m.get("role") == "manager"]
+            status = ticket.get("status", "") if ticket else ""
             return self.send_json(
                 200,
                 {
                     "messages": replies[after:],
                     "cursor": len(replies),
-                    "manager_online": bool(ticket and ticket.get("status") == "active"),
+                    "status": status,
+                    "manager_online": status == "active",
                 },
             )
         if self.path == "/health":
@@ -277,6 +280,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"ok": True})
             except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
                 return self.send_json(400, {"error": str(e)[:200]})
+        if self.path == "/api/manager/close":
+            if not self.manager_authorized():
+                return self.send_json(401, {"error": "manager key required"})
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(size, 1_024)))
+                ticket = self.manager_inbox.set_status(str(body["ticket_id"])[:64], "closed")
+                if ticket is None:
+                    return self.send_json(404, {"error": "request not found"})
+                state = self.sessions.get(ticket["sid"])
+                with state["lock"]:
+                    state["human"] = False
+                return self.send_json(200, {"ok": True})
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
+                return self.send_json(400, {"error": str(e)[:200]})
         if self.path == "/api/manager/join":
             if not self.manager_authorized():
                 return self.send_json(401, {"error": "manager key required"})
@@ -325,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
                     state["ticket_id"] = ticket["id"]
                     if ticket.get("status") == "active":
                         state["human"] = True
-                open_id = state.get("ticket_id")
+                open_id = ticket["id"] if ticket else None
                 if open_id:
                     self.manager_inbox.add_message(open_id, "customer", text)
                 if state.get("human") and open_id:

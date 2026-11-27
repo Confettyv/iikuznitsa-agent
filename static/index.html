@@ -104,6 +104,10 @@ button { font: inherit; letter-spacing: inherit; cursor: pointer; touch-action: 
 .task small { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; }
 .side-foot { margin-top: auto; display: grid; gap: 10px; font-size: 13px; color: var(--muted); }
 .side-foot p { margin: 0; padding: 0 6px; }
+.req { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); color: var(--text); font-weight: 600; }
+.req::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+.req.active::before { background: var(--ok); }
+.req.closed::before { background: var(--muted); }
 .shade { position: fixed; inset: 0; z-index: 4; background: rgb(0 0 0 / 32%); }
 .shade[hidden] { display: none; }
 header { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); }
@@ -267,6 +271,7 @@ details.steps code { font-size: 12px; overflow-wrap: anywhere; }
     <ol class="task" id="task"></ol>
   </section>
   <div class="side-foot">
+    <p class="req" id="req" role="status" hidden></p>
     <button class="btn ghost" id="call" type="button">Позвать менеджера</button>
     <p>Цены, редакции и наличие берутся из каталога store.softline.ru. Скидки и тендеры обсуждает менеджер магазина.</p>
   </div>
@@ -504,6 +509,21 @@ function callManager() {
   document.getElementById("mgr-name").focus();
 }
 
+const STATUS = { open: "Заявка у менеджера: ждёт ответа", active: "Менеджер в чате", closed: "Заявка закрыта" };
+let shownStatus = "";
+function showStatus(status) {
+  if (!STATUS[status] || status === shownStatus) return;
+  shownStatus = status;
+  const req = document.getElementById("req");
+  req.hidden = false;
+  req.className = "req " + status;
+  req.textContent = STATUS[status];
+  if (status === "closed") {
+    ticket = null;
+    note("manager", "Заявка закрыта", "Менеджер завершил разговор. Консультант снова отвечает в этом чате.");
+  }
+}
+
 async function poll() {
   try {
     const r = await fetch("/api/chat/events?sid=" + encodeURIComponent(sid) + "&after=" + cursor);
@@ -511,6 +531,7 @@ async function poll() {
     const data = await r.json();
     for (const m of data.messages || []) note("manager", "Менеджер", m.text);
     cursor = data.cursor ?? cursor;
+    showStatus(data.status);
   } catch {}
 }
 
@@ -537,6 +558,8 @@ mgrForm.addEventListener("submit", async (e) => {
     mgr.close();
     log.querySelectorAll(".bubble .btn.ghost").forEach((b) => b.remove());
     note("manager", "Заявка у менеджера", "Переписка и предложение переданы. Ответ менеджера появится в этом чате.");
+    shownStatus = "";
+    showStatus("open");
     poller = poller || setInterval(poll, 3000);
   } catch {
     mgrErr.textContent = "Не получилось отправить. Проверьте связь и нажмите «Отправить» ещё раз.";

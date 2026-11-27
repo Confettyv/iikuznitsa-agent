@@ -79,5 +79,10 @@ def test_chat_reaches_manager_and_back_over_http(tmp_path: Path) -> None:
         post("/api/manager/respond", {"ticket_id": ticket["id"], "text": "Счёт готов"}, "k" * 16)
         with urlopen(f"{base}/api/chat/events?sid=s&after=0", timeout=5) as r:
             assert [m["text"] for m in json.load(r)["messages"]] == ["Счёт готов"]
+        assert post("/api/chat", {"sid": "s", "text": "Спасибо"})["human"] is True
+        post("/api/manager/close", {"ticket_id": ticket["id"]}, "k" * 16)
+        with urlopen(f"{base}/api/chat/events?sid=s&after=1", timeout=5) as r:
+            assert json.load(r)["status"] == "closed"
+        assert "human" not in post("/api/chat", {"sid": "s", "text": "Сколько стоит Mailer?"})
     finally:
         server.shutdown()
