@@ -1,11 +1,17 @@
+import json
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
+from urllib.request import Request, urlopen
 
 from agent.config import Settings
 from agent.core import Agent
 from agent.llm import LLMError, Reply
+from agent.manager_support import ManagerInbox
 from agent.tools import catalog
 from agent.usage import Usage
-from agent.web import Sessions, quote, reply, track
+from agent.web import Handler, Sessions, quote, reply, track
 
 
 class Down:
@@ -48,3 +54,30 @@ def test_task_counts_each_question_and_analog_only_when_looked_up() -> None:
     assert track(task, shown, domestic, None)["analog"] is False
     looked = {"messages": [], "steps": [{"tool": "russian_analogs", "args": {}}]}
     assert track(task, looked, domestic, None)["analog"] is True
+
+
+def test_chat_reaches_manager_and_back_over_http(tmp_path: Path) -> None:
+    settings = Settings(fake=False, manager_dashboard_key="k" * 16)
+    Handler.agent = Agent(settings, Usage(":memory:"), Down())
+    Handler.sessions = Sessions()
+    Handler.manager_inbox = ManagerInbox(tmp_path / "req.json")
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+
+    def post(path: str, body: dict[str, Any], key: str = "") -> dict[str, Any]:
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
+        req = Request(base + path, json.dumps(body).encode(), headers)
+        with urlopen(req, timeout=5) as r:
+            out: dict[str, Any] = json.load(r)
+            return out
+
+    try:
+        assert post("/api/chat", {"sid": "s", "text": "Сколько стоит Mailer?"})["error"] is None
+        ticket = post("/api/manager/request", {"sid": "s", "name": "Иван", "email": "a@b.ru"})
+        assert post("/api/chat", {"sid": "s", "text": "Сколько стоит Mailer?"})["error"] is None
+        post("/api/manager/respond", {"ticket_id": ticket["id"], "text": "Счёт готов"}, "k" * 16)
+        with urlopen(f"{base}/api/chat/events?sid=s&after=0", timeout=5) as r:
+            assert [m["text"] for m in json.load(r)["messages"]] == ["Счёт готов"]
+    finally:
+        server.shutdown()

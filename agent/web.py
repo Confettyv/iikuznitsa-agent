@@ -331,11 +331,11 @@ class Handler(BaseHTTPRequestHandler):
                 if state.get("human") and open_id:
                     return self.send_json(200, {"human": True, "messages": []})
                 result = reply(self.agent, state, sid, text, page, language, body.get("selection"))
-                if ticket_id:
+                if open_id:
                     for message in result.get("messages", []):
-                        self.manager_inbox.add_message(ticket_id, "assistant", message["text"])
+                        self.manager_inbox.add_message(open_id, "assistant", message["text"])
                     selected = result.get("selected_offer")
-                    self.manager_inbox.update_context(ticket_id, selected, result.get("quote"))
+                    self.manager_inbox.update_context(open_id, selected, result.get("quote"))
                 self.send_json(200, result)
             except Exception:
                 log.exception("chat failed")
