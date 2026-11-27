@@ -5,7 +5,6 @@
 """
 
 import json
-import os
 import re
 import time
 from collections.abc import Callable
@@ -14,7 +13,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from agent import schema
+from agent import config, schema
 from agent.catalog import NOT_NEW, Catalog
 
 
@@ -66,7 +65,7 @@ INFO = json.loads((ROOT / "skills" / "store_info.json").read_text(encoding="utf-
 
 @cache
 def catalog() -> Catalog:
-    return Catalog(ROOT / os.environ.get("CATALOG_DB", "data/catalog.sqlite3"))
+    return Catalog(ROOT / config.load().catalog_db)
 
 
 def _search(ctx: Ctx, args: dict[str, Any]) -> Any:
@@ -80,7 +79,35 @@ def _variants(ctx: Ctx, args: dict[str, Any]) -> Any:
     group = catalog().group(args["group"])
     if not group.offers:
         raise ToolError("нет такой группы")
-    narrowed = group.narrow(args.get("chosen") or {})
+    chosen = dict(args.get("chosen") or {})
+    axes = group.axes()
+    # Translate common customer phrasing to the catalog's exact values. A miss
+    # in Group.narrow deliberately keeps the whole group, so normalize first.
+    for key, requested in list(chosen.items()):
+        values = axes.get(key, [])
+        normalized = requested.strip().lower()
+        if key == "Тип лицензии" and any(w in normalized for w in ("нов", "new", "full")):
+            match = next(
+                (v for v in values if v.lower() in ("полная версия", "новая лицензия")),
+                None,
+            )
+            if match:
+                chosen[key] = match
+        elif key == "Срок действия":
+            years = re.search(r"(\d+)\s*(?:года|год|лет|years?|yrs?)", normalized)
+            if years:
+                months = int(years.group(1)) * 12
+                match = next(
+                    (
+                        v
+                        for v in values
+                        if re.search(rf"\b{months}\s*(?:мес|месяц|months?)", v.lower())
+                    ),
+                    None,
+                )
+                if match:
+                    chosen[key] = match
+    narrowed = group.narrow(chosen)
     axes = narrowed.axes()
     return {
         "title": group.title,

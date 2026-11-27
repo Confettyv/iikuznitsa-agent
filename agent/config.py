@@ -27,16 +27,24 @@ class Settings:
     llm_key: str = ""
     model_strong: str = ""
     model_cheap: str = ""
+    sim_model: str = ""
+    host: str = "127.0.0.1"
+    port: int = 8080
+    catalog_db: str = "data/catalog.sqlite3"
+    price_in_rub_1m: float = 0.0
+    price_out_rub_1m: float = 0.0
     usage_db: str = "data/usage.sqlite3"
     token_cap: int = 50_000  # на один ключ бюджета (заказ, чат, пользователь)
     context_token_cap: int = 12_000
     tool_output_cap: int = 8_000
     call_timeout: float = 60.0
     event_timeout: float = 120.0
+    manager_dashboard_key: str = ""
+    manager_requests_db: str = "data/manager_requests.json"
 
 
 def load(env_file: Path | None = None) -> Settings:
-    """Имя поля в верхнем регистре = переменная: LLM_URL, TOKEN_CAP, AGENT_FAKE для fake."""
+    """Load every setting from .env, then let the process environment override it."""
     raw = _read_env(env_file or ROOT / ".env")
     raw.update(os.environ)
     values: dict[str, object] = {}

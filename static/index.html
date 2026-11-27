@@ -10,59 +10,96 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 11h14v2H9zm0 4h10v2H9zm0 4h12v2H9z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root {
-  --bg: #f4f6fa;
+  --bg: #f7f7f8;
   --surface: #ffffff;
-  --text: #111827;
-  --muted: #4b5563;
-  --line: #dde2ea;
-  --accent: #1d4ed8;
+  --text: #17191f;
+  --muted: #687180;
+  --line: rgba(20, 28, 40, 0.12);
+  --accent: #4169e1;
   --accent-ink: #ffffff;
-  --accent-soft: #e8eefc;
-  --ok: #166534;
-  --ok-soft: #e7f5ec;
-  --warn: #92400e;
-  --warn-soft: #fdf3e3;
+  --accent-soft: rgba(65, 105, 225, 0.1);
+  --ok: #16875c;
+  --ok-soft: #e6f4ed;
+  --warn: #9a5b00;
+  --warn-soft: #fff4dc;
   --radius: 14px;
   --radius-s: 10px;
   --gap: 12px;
-  --shadow: 0 1px 2px rgb(17 24 39 / 6%), 0 4px 16px rgb(17 24 39 / 5%);
+  --shadow: 0 18px 48px rgba(24, 35, 52, 0.1);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f141c;
-    --surface: #18202b;
-    --text: #eef2f7;
-    --muted: #a9b4c2;
-    --line: #2b3646;
-    --accent: #7aa2ff;
-    --accent-ink: #0b1220;
-    --accent-soft: #1c2a47;
-    --ok: #86efac;
-    --ok-soft: #15301f;
-    --warn: #fcd34d;
+:root[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #11141b;
+    --text: #f5f7fb;
+    --muted: #9aa4b2;
+    --line: rgba(255, 255, 255, 0.1);
+    --accent: #5b8cff;
+    --accent-ink: #090b10;
+    --accent-soft: rgba(91, 140, 255, 0.14);
+    --ok: #32b67a;
+    --ok-soft: #173326;
+    --warn: #ffd078;
     --warn-soft: #33270f;
     --shadow: none;
-  }
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
 body {
   margin: 0;
+  position: relative;
   background: var(--bg);
   color: var(--text);
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  display: flex;
-  flex-direction: column;
 }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 8% 100%, rgba(107, 76, 173, 0.08), transparent 48%),
+    radial-gradient(ellipse at 100% 0%, rgba(128, 90, 194, 0.08), transparent 48%),
+    linear-gradient(135deg, #f7f7f8, #f0f2f5 55%, #f7f7f8);
+}
+:root[data-theme="dark"] body { background: var(--bg); }
+:root[data-theme="dark"] body::before {
+  background:
+    radial-gradient(ellipse at 8% 100%, rgba(91, 140, 255, 0.14), transparent 48%),
+    radial-gradient(ellipse at 100% 0%, rgba(160, 226, 255, 0.08), transparent 48%),
+    linear-gradient(135deg, #090b10, #11141b 55%, #090b10);
+}
+.app-shell { position: relative; z-index: 1; width: 100%; height: 100dvh; min-height: 0; display: flex; overflow: hidden; }
+.sidebar {
+  width: 276px; flex: none; display: flex; flex-direction: column; gap: 12px;
+  background: var(--surface); border-right: 1px solid var(--line); padding: 16px 12px;
+}
+.brand { padding: 4px 10px 10px; font-weight: 750; letter-spacing: -.02em; }
+.sidebar-action { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--text); text-align: left; font-weight: 600; }
+.sidebar-action:hover,.history-open:hover { background: var(--accent-soft); }
+.history-label { padding: 8px 10px 0; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.history-list { min-height: 0; flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.history-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.history-open { flex: 1; min-width: 0; border: 0; border-radius: 9px; background: transparent; color: var(--text); text-align: left; padding: 9px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-open.active { background: var(--accent-soft); font-weight: 650; }
+.history-delete { width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+.history-delete:hover { background: var(--warn-soft); color: var(--warn); }
+.sidebar-bottom { border-top: 1px solid var(--line); padding-top: 10px; }
+.workspace { flex: 1; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 header {
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   padding: 12px 16px;
 }
-.wrap { max-width: 820px; margin: 0 auto; width: 100%; }
+.wrap { max-width: 900px; margin: 0 auto; width: 100%; }
+header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+header .heading { min-width: 0; }
+header .header-actions { display: flex; gap: 8px; }
+header .header-actions .sidebar-action { width: auto; min-height: 42px; padding: 7px 11px; font-size: 13px; white-space: nowrap; }
+header .icon-button { min-width: 42px; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
 header h1 { margin: 0; font-size: 18px; line-height: 1.3; }
 header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
-main { flex: 1; overflow-y: auto; padding: 16px; }
+main { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 #log { display: flex; flex-direction: column; gap: 14px; }
 .msg { max-width: 640px; min-width: 0; overflow-wrap: anywhere; }
 .msg.user {
@@ -112,6 +149,10 @@ main { flex: 1; overflow-y: auto; padding: 16px; }
 .card dt { color: var(--muted); }
 .card dd { margin: 0; min-width: 0; }
 .card a { color: var(--accent); font-size: 14px; margin-top: auto; padding: 12px 0 4px; }
+.offer-select { width: 100%; min-height: 42px; border: 1px solid var(--accent); border-radius: 9px; padding: 8px 12px; background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.offer-select:hover { filter: brightness(.97); }
+.msg.manager { align-self: flex-start; max-width: min(640px,92%); border: 1px solid var(--line); border-radius: var(--radius) var(--radius) var(--radius) 4px; padding: 10px 14px; background: var(--accent-soft); color: var(--text); white-space: pre-wrap; }
+.msg.notice { align-self: center; max-width: 100%; color: var(--muted); font-size: 13px; text-align: center; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 button { font: inherit; cursor: pointer; }
 .chip {
@@ -160,6 +201,7 @@ details.steps code { font-size: 13px; overflow-wrap: anywhere; }
 @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .typing span { animation: none; } }
 .error { color: var(--warn); }
+.toast { position: fixed; z-index: 50; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: min(520px,calc(100vw - 28px)); padding: 10px 14px; border-radius: 10px; background: var(--text); color: var(--surface); box-shadow: var(--shadow); }
 form {
   background: var(--surface);
   border-top: 1px solid var(--line);
@@ -182,19 +224,68 @@ textarea {
 .send { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; flex: none; }
 .send[disabled] { opacity: .6; cursor: progress; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+dialog { width: min(440px, calc(100vw - 28px)); padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 80px rgb(0 0 0 / 25%); }
+dialog::backdrop { background: rgb(7 12 20 / 55%); }
+.settings-card { padding: 20px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.settings-head h2 { margin: 0; font-size: 19px; }
+.settings-close { border: 0; background: transparent; color: var(--muted); font-size: 22px; }
+.setting { display: grid; gap: 6px; margin: 14px 0; }
+.setting label { font-size: 13px; color: var(--muted); font-weight: 650; }
+.setting select { min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; }
+.settings-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.manager-form { padding: 20px; }
+.manager-form h2 { margin: 0 0 6px; font-size: 19px; }
+.manager-form p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+.manager-field { display: grid; gap: 6px; margin: 12px 0; }
+.manager-field label { color: var(--muted); font-size: 13px; font-weight: 650; }
+.manager-field input,.manager-field textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 10px 11px; background: var(--bg); color: var(--text); font: inherit; }
+.manager-field textarea { min-height: 90px; resize: vertical; }
+.manager-form .btn { width: 100%; }
+.manager-link { display: block; padding: 8px 10px; color: var(--muted); font-size: 13px; text-decoration: none; }
+.manager-link:hover { color: var(--accent); }
+.mobile-menu { display: none; }
+.sidebar-shade { display: none; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media print {
+  html, body, .app-shell, .workspace { width: auto; height: auto; min-height: 0; overflow: visible; }
   body.print-kp > *:not(main), body.print-kp #log > *:not(.printing), body.print-kp .msg.bot.printing > *:not(.kp), body.print-kp .kp .btn { display: none !important; }
   body.print-kp main { overflow: visible; }
   body.print-kp .kp { border: 0; box-shadow: none; }
 }
+@media (max-width: 760px) {
+  .sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; width: min(300px, 84vw); min-height: 100vh; box-shadow: var(--shadow); transform: translateX(-105%); transition: transform .2s ease; }
+  body.sidebar-open .sidebar { transform: translateX(0); }
+  .sidebar-shade { position: fixed; z-index: 19; inset: 0; display: block; background: rgb(0 0 0 / 45%); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  body.sidebar-open .sidebar-shade { opacity: 1; pointer-events: auto; }
+  .workspace { height: 100dvh; min-height: 0; width: 100%; }
+  .mobile-menu { display: inline-grid; place-items: center; }
+  header { padding: 10px 12px; }
+  header .header-actions .sidebar-action { padding: 7px 9px; font-size: 12px; }
+  header p { display: none; }
+  main { padding: 12px; }
+  form { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar,.sidebar-shade { transition: none; } }
 </style>
 </head>
 <body>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar" aria-label="История разговоров">
+  <div class="brand">Paira · Softline</div>
+  <button class="sidebar-action" id="new-chat" type="button">＋ Новый диалог</button>
+  <div class="history-label" id="history-label">История</div>
+  <div class="history-list" id="history-list"></div>
+  <div class="sidebar-bottom"><button class="sidebar-action" id="settings-open" type="button">⚙ Настройки</button><a class="manager-link" id="manager-link" href="/manager">Менеджерам · кабинет</a></div>
+</aside>
+<button class="sidebar-shade" id="sidebar-shade" type="button" aria-label="Закрыть меню"></button>
+<div class="workspace">
 <header>
   <div class="wrap">
-    <h1>Подбор программ и лицензий</h1>
-    <p>Цены, редакции и наличие берутся из каталога магазина. Скидки и тендеры передаю менеджеру.</p>
+    <div class="header-actions"><button class="icon-button mobile-menu" id="mobile-menu" type="button" aria-label="Открыть историю">☰</button></div>
+    <div class="heading"><h1 id="app-title">Подбор программ и лицензий</h1>
+    <p id="app-description">Цены, редакции и наличие берутся из каталога магазина. Если понадобится менеджер, чат подскажет, что ему передать; автоматической отправки в этой демо-версии нет.</p></div>
+    <div class="header-actions"><button class="sidebar-action" id="manager-open" type="button">Позвать менеджера</button><button class="icon-button" id="settings-top" type="button" aria-label="Настройки">⚙</button></div>
   </div>
 </header>
 <main id="main">
@@ -209,25 +300,88 @@ textarea {
     </button>
   </div>
 </form>
+</div>
+</div>
+<dialog id="settings-dialog">
+  <div class="settings-card">
+    <div class="settings-head"><h2 id="settings-title">Настройки</h2><button class="settings-close" id="settings-close" type="button" aria-label="Закрыть">×</button></div>
+    <div class="setting"><label for="language-setting" id="language-label">Язык интерфейса</label><select id="language-setting"><option value="ru">Русский</option><option value="en">English</option></select></div>
+    <div class="setting"><label for="theme-setting" id="theme-label">Тема оформления</label><select id="theme-setting"><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
+    <p class="settings-note" id="settings-note">Язык и тема сохраняются в этом браузере.</p>
+  </div>
+</dialog>
+<dialog id="manager-dialog">
+  <form class="manager-form" id="manager-form">
+    <h2 id="manager-title">Связаться с менеджером</h2>
+    <p id="manager-hint">Передадим менеджеру ваши контакты, переписку и выбранное предложение.</p>
+    <div class="manager-field"><label id="customer-name-label" for="customer-name">Ваше имя</label><input id="customer-name" name="name" required maxlength="120" autocomplete="name"></div>
+    <div class="manager-field"><label id="customer-email-label" for="customer-email">Электронная почта</label><input id="customer-email" name="email" type="email" autocomplete="email"></div>
+    <div class="manager-field"><label id="customer-phone-label" for="customer-phone">Телефон (или email)</label><input id="customer-phone" name="phone" type="tel" autocomplete="tel"></div>
+    <div class="manager-field"><label id="customer-summary-label" for="customer-summary">Что нужно для бизнеса?</label><textarea id="customer-summary" name="summary" maxlength="2000"></textarea></div>
+    <button class="btn" id="manager-submit" type="submit">Отправить менеджеру</button>
+  </form>
+</dialog>
 <script>
 const log = document.getElementById("log");
 const main = document.getElementById("main");
 const form = document.getElementById("form");
 const input = document.getElementById("text");
 const send = document.getElementById("send");
-const rub = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
-const EXAMPLES = [
-  "Не знаю, что нужно: хотим защитить почту и файлы на 50 сотрудников",
-  "Нужен MDaemon Standard",
-  "Есть российский аналог Kaspersky Endpoint Security?",
-];
-let sid;
-try { sid = sessionStorage.getItem("sid"); } catch {}
-if (!sid) {
-  sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
-  try { sessionStorage.setItem("sid", sid); } catch {}
-}
-let busy = false;
+const STRINGS = {
+  ru: {
+    appTitle: "Подбор программ и лицензий",
+    appDescription: "Цены, редакции и наличие берутся из каталога магазина. Если понадобится менеджер, передадим ему ваши контакты, переписку и предложение в локальный кабинет.",
+    newChat: "＋ Новый диалог", history: "История", settings: "Настройки", close: "Закрыть",
+    settingsNote: "Язык и тема сохраняются в этом браузере.", language: "Язык интерфейса", theme: "Тема оформления",
+    light: "Светлая", dark: "Тёмная", emptyHistory: "Пока нет диалогов", deleteChat: "Удалить диалог",
+    deleteConfirm: "Удалить этот диалог из истории?", storageError: "Не удалось сохранить историю в браузере.",
+    inputLabel: "Сообщение", placeholder: "Например: антивирус на 50 ПК", send: "Отправить", openHistory: "Открыть историю",
+    welcome: "Здравствуйте! Помогу выбрать программу или лицензию: найду нужную редакцию, подберу варианты под задачу, подскажу российский аналог и подготовлю черновик КП.",
+    examples: ["Не знаю, что нужно: хотим защитить почту и файлы на 50 сотрудников", "Нужен MDaemon Standard", "Есть российский аналог Kaspersky Endpoint Security?"],
+    searching: "Ищу в каталоге", sendError: "Не получилось ответить. Текст вернул в поле ввода, отправьте ещё раз.",
+    manager: "Нужен менеджер", domestic: "Российское ПО · ", priceRequest: "Цена по запросу у менеджера", outOfStock: "Сейчас нет в наличии", storeCard: "Карточка в магазине",
+    quoteAria: "Черновик коммерческого предложения", quoteTitle: "Черновик коммерческого предложения", quoteNote: "Проверяет и отправляет менеджер. Цена с учётом всех налогов.",
+    sku: "Артикул", product: "Наименование", qty: "Кол-во", price: "Цена", total: "Сумма", vat: "В т. ч. НДС", withoutVat: "без НДС", taxIncluded: "в т. ч. НДС ",
+    payment: "Условия оплаты", delivery: "Срок поставки", expiry: "Срок действия предложения", savePdf: "Сохранить в PDF", advance: "предоплата",
+    electronicDelivery: "электронная поставка; срок указан на карточке товара", priceLaw: "ПО из реестра; налоговый режим уточняет менеджер",
+    stepsLabel: "Как искал", steps: n => `${n} ${plural(n, "шаг", "шага", "шагов")}`, seconds: "с", milliseconds: "мс", tokens: "токенов", noSearch: "Ответ без поиска по каталогу.",
+    selectOffer: "Выбрать этот вариант", selectedOffer: "Вы выбрали: ", talkManager: "Позвать менеджера", managerDashboard: "Менеджерам · кабинет",
+    managerTitle: "Связаться с менеджером", managerHint: "Передадим менеджеру ваши контакты, переписку и выбранное предложение.", customerName: "Ваше имя", customerEmail: "Электронная почта", customerPhone: "Телефон (или email)",
+    customerSummary: "Что нужно для бизнеса?", managerSubmit: "Отправить менеджеру", managerNeedContact: "Укажите email или телефон, чтобы менеджер мог связаться с вами.", managerSubmitted: "Запрос отправлен. Менеджер подключится к этому чату.", managerError: "Не удалось отправить запрос менеджеру. Попробуйте ещё раз.", managerIsHandling: "Менеджер подключился к чату и продолжит помогать здесь."
+  },
+  en: {
+    appTitle: "Software and license finder",
+    appDescription: "Prices, editions, and availability come from the store catalog. If a manager is needed, your contact details, conversation, and proposal go to the local manager inbox.",
+    newChat: "＋ New chat", history: "History", settings: "Settings", close: "Close",
+    settingsNote: "Language and theme are saved in this browser.", language: "Interface language", theme: "Appearance theme",
+    light: "Light", dark: "Dark", emptyHistory: "No conversations yet", deleteChat: "Delete conversation",
+    deleteConfirm: "Delete this conversation from your history?", storageError: "Could not save conversation history in this browser.",
+    inputLabel: "Message", placeholder: "For example: antivirus for 50 PCs", send: "Send", openHistory: "Open conversation history",
+    welcome: "Hello! I can help you choose software or a license, find the right edition, compare options for your needs, suggest Russian alternatives, and prepare a quote draft.",
+    examples: ["We need to protect email and files for 50 employees", "I need MDaemon Standard", "Is there a Russian alternative to Kaspersky Endpoint Security?"],
+    searching: "Searching the catalog", sendError: "Could not get a reply. Your message is back in the input; please try again.",
+    manager: "Manager needed", domestic: "Russian software · ", priceRequest: "Price available from a manager", outOfStock: "Currently unavailable", storeCard: "Store product page",
+    quoteAria: "Draft business quote", quoteTitle: "Draft business quote", quoteNote: "A manager reviews and sends this quote. Price includes applicable taxes.",
+    sku: "SKU", product: "Product", qty: "Qty", price: "Price", total: "Total", vat: "VAT included", withoutVat: "VAT exempt", taxIncluded: "VAT included: ",
+    payment: "Payment terms", delivery: "Delivery", expiry: "Quote valid until", savePdf: "Save as PDF", advance: "Advance payment",
+    electronicDelivery: "Electronic delivery; timing is shown on the product page", priceLaw: "Registry-listed software; manager to confirm tax treatment",
+    stepsLabel: "Search details", steps: n => `${n} ${n === 1 ? "step" : "steps"}`, seconds: "s", milliseconds: "ms", tokens: "tokens", noSearch: "Answered without catalog search.",
+    selectOffer: "Choose this option", selectedOffer: "You chose: ", talkManager: "Talk to a manager", managerDashboard: "Manager dashboard",
+    managerTitle: "Contact a manager", managerHint: "We will share your contact details, chat, and selected proposal with the manager.", customerName: "Your name", customerEmail: "Email address", customerPhone: "Phone (or email)",
+    customerSummary: "What does your business need?", managerSubmit: "Send to manager", managerNeedContact: "Enter an email or phone number so the manager can contact you.", managerSubmitted: "Request sent. A manager will join this chat.", managerError: "Could not send your request. Please try again.", managerIsHandling: "A manager has joined the chat and will continue helping here."
+  }
+};
+STRINGS.ru.managerProposalShared = "Черновик предложения передан менеджерам. Ответ появится в этом чате.";
+STRINGS.ru.managerProposalError = "Не удалось передать предложение менеджерам. Позовите менеджера кнопкой выше.";
+STRINGS.en.managerProposalShared = "The proposal draft was shared with the managers. Their reply will appear in this chat.";
+STRINGS.en.managerProposalError = "Could not share the proposal with the managers. Use the button above to contact them.";
+let language = "ru", theme = "light", conversations = [], currentConversation = null, sid = "", busy = false;
+try { language = localStorage.getItem("paira-language") === "en" ? "en" : "ru"; theme = localStorage.getItem("paira-theme") === "dark" ? "dark" : "light"; } catch {}
+const t = (key) => STRINGS[language][key];
+const numberFormat = () => new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", { maximumFractionDigits: 2 });
+function makeId() { return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2); }
+function readConversations() { try { const rows = JSON.parse(localStorage.getItem("paira-conversations") || "[]"); return Array.isArray(rows) ? rows.filter(x => x && typeof x.id === "string" && Array.isArray(x.messages)) : []; } catch { return []; } }
+function saveConversations() { try { localStorage.setItem("paira-conversations", JSON.stringify(conversations)); if (currentConversation) localStorage.setItem("paira-active-conversation", currentConversation.id); } catch { notify(t("storageError")); } }
 
 function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
@@ -239,8 +393,8 @@ function el(tag, attrs = {}, ...kids) {
   for (const kid of kids) if (kid != null) node.append(kid);
   return node;
 }
-const money = (n) => rub.format(n) + " ₽";
-const scroll = () => main.scrollTo({ top: main.scrollHeight });
+const money = (n) => new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 2 }).format(n);
+const scroll = () => requestAnimationFrame(() => { main.scrollTop = main.scrollHeight; });
 
 function plural(n, one, few, many) {
   const m10 = n % 10, m100 = n % 100;
@@ -254,34 +408,38 @@ function chips(list) {
   return el("div", { class: "chips" }, ...list.map((t) => el("button", { type: "button", class: "chip", onclick: () => ask(t) }, t)));
 }
 
-function card(o) {
+function card(o, selectable = false) {
   const params = Object.entries(o.params || {});
   return el("article", { class: "card" },
     el("h3", {}, o.name),
-    o.domestic ? el("span", { class: "badge", title: o.domestic }, "Российское ПО · " + o.domestic) : null,
-    o.price != null ? el("div", { class: "price" }, money(o.price)) : el("div", { class: "price ask" }, o.available ? "Цена по запросу у менеджера" : "Сейчас нет в наличии"),
+    o.domestic ? el("span", { class: "badge", title: o.domestic }, t("domestic") + o.domestic) : null,
+    o.price != null ? el("div", { class: "price" }, money(o.price)) : el("div", { class: "price ask" }, o.available ? t("priceRequest") : t("outOfStock")),
     params.length ? el("dl", {}, ...params.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])) : null,
-    o.url ? el("a", { href: o.url, target: "_blank", rel: "noopener" }, "Карточка в магазине") : null,
+    o.url ? el("a", { href: o.url, target: "_blank", rel: "noopener" }, t("storeCard")) : null,
+    selectable ? el("button", { type: "button", class: "offer-select", onclick: () => selectOffer(o) }, t("selectOffer")) : null,
   );
 }
 
 function kp(q, wrap) {
-  const vat = q.vat == null ? "без НДС" : money(q.vat);
-  return el("section", { class: "kp", "aria-label": "Черновик коммерческого предложения" },
-    el("h3", {}, "Черновик коммерческого предложения"),
-    el("p", { class: "note" }, "Проверяет и отправляет менеджер. Цена с учётом всех налогов."),
+  const vat = q.vat == null ? t("withoutVat") : money(q.vat);
+  const payment = language === "en" && q.payment === "предоплата" ? t("advance") : q.payment;
+  const delivery = language === "en" && q.delivery === "электронная поставка, срок указан на карточке товара" ? t("electronicDelivery") : q.delivery;
+  const vatNote = language === "en" && q.vat_note ? "VAT exempt: registry-listed software under Russian tax rules" : q.vat_note;
+  return el("section", { class: "kp", "aria-label": t("quoteAria") },
+    el("h3", {}, t("quoteTitle")),
+    el("p", { class: "note" }, t("quoteNote")),
     el("div", { class: "table-scroll" }, el("table", {},
-      el("thead", {}, el("tr", {}, el("th", {}, "Артикул"), el("th", {}, "Наименование"), el("th", { class: "n" }, "Кол-во"), el("th", { class: "n" }, "Цена"), el("th", { class: "n" }, "Сумма"), el("th", { class: "n" }, "В т. ч. НДС"))),
+      el("thead", {}, el("tr", {}, el("th", {}, t("sku")), el("th", {}, t("product")), el("th", { class: "n" }, t("qty")), el("th", { class: "n" }, t("price")), el("th", { class: "n" }, t("total")), el("th", { class: "n" }, t("vat")))),
       el("tbody", {},
         el("tr", {}, el("td", {}, String(q.sku)), el("td", {}, q.name), el("td", { class: "n" }, String(q.qty)), el("td", { class: "n" }, money(q.price)), el("td", { class: "n" }, money(q.total)), el("td", { class: "n" }, vat)),
-        el("tr", {}, el("td", {}), el("td", {}, el("strong", {}, "Итого")), el("td", {}), el("td", {}), el("td", { class: "n" }, el("strong", {}, money(q.total))), el("td", { class: "n" }, vat)),
+        el("tr", {}, el("td", {}), el("td", {}, el("strong", {}, t("total"))), el("td", {}), el("td", {}), el("td", { class: "n" }, el("strong", {}, money(q.total))), el("td", { class: "n" }, vat)),
       ),
     )),
     el("ul", {},
-      el("li", {}, el("strong", {}, "Итого: " + money(q.total)), q.vat == null ? ", " + q.vat_note : ", в т. ч. НДС " + vat),
-      el("li", {}, "Условия оплаты: " + q.payment),
-      el("li", {}, "Срок поставки: " + q.delivery),
-      el("li", {}, "Срок действия предложения: до " + q.valid_until),
+      el("li", {}, el("strong", {}, t("total") + ": " + money(q.total)), q.vat == null ? ", " + vatNote : ", " + t("taxIncluded") + vat),
+      el("li", {}, t("payment") + ": " + payment),
+      el("li", {}, t("delivery") + ": " + delivery),
+      el("li", {}, t("expiry") + ": " + q.valid_until),
     ),
     el("button", { type: "button", class: "btn", onclick: () => {
       wrap.classList.add("printing");
@@ -289,19 +447,19 @@ function kp(q, wrap) {
       window.print();
       document.body.classList.remove("print-kp");
       wrap.classList.remove("printing");
-    } }, "Сохранить в PDF"),
+    } }, t("savePdf")),
   );
 }
 
 function steps(data) {
   const u = data.usage || {};
   const list = data.steps || [];
-  const parts = [list.length + " " + plural(list.length, "шаг", "шага", "шагов"), (u.ms / 1000).toFixed(1).replace(".", ",") + " с"];
-  if (u.in) parts.push(rub.format(u.in + u.out) + " токенов");
+  const parts = [t("steps")(list.length), (u.ms / 1000).toFixed(1).replace(".", language === "ru" ? "," : ".") + " " + t("seconds")];
+  if (u.in) parts.push(numberFormat().format(u.in + u.out) + " " + t("tokens"));
   if (u.rub) parts.push(money(u.rub));
   return el("details", { class: "steps" },
-    el("summary", {}, "Как искал: " + parts.join(" · ")),
-    list.length ? el("ol", {}, ...list.map((s) => el("li", {}, el("code", {}, s.tool + " " + JSON.stringify(s.args)), " — " + s.ms + " мс"))) : el("p", {}, "Ответ без поиска по каталогу."),
+    el("summary", {}, t("stepsLabel") + ": " + parts.join(" · ")),
+    list.length ? el("ol", {}, ...list.map((s) => el("li", {}, el("code", {}, s.tool + " " + JSON.stringify(s.args)), " — " + s.ms + " " + t("milliseconds")))) : el("p", {}, t("noSearch")),
   );
 }
 
@@ -309,40 +467,294 @@ function bot(data) {
   const wrap = el("div", { class: "msg bot" });
   for (const m of data.messages || []) {
     const bubble = el("div", { class: "bubble" + (m.kind === "handoff" ? " handoff" : "") });
-    if (m.kind === "handoff") bubble.append(el("strong", {}, "Передаю менеджеру"));
+    if (m.kind === "handoff") bubble.append(el("strong", {}, t("manager")));
     bubble.append(m.text);
     wrap.append(bubble);
   }
-  if (data.offers && data.offers.length) wrap.append(el("div", { class: "cards" }, ...data.offers.map(card)));
+  if (data.offers && data.offers.length) wrap.append(el("div", { class: "cards" }, ...data.offers.map(o => card(o, data.offers.length > 1))));
   if (data.quote) wrap.append(kp(data.quote, wrap));
   const c = chips(data.quick_replies);
   if (c) wrap.append(c);
   if (data.usage) wrap.append(steps(data));
   log.append(wrap);
   scroll();
+  return wrap;
 }
 
-async function ask(text) {
+function selectOffer(offer) {
+  const visibleText = t("selectedOffer") + offer.name;
+  ask(visibleText, { selection: offer });
+}
+
+function notify(message) {
+  document.querySelector(".toast")?.remove();
+  const toast = el("div", { class: "toast", role: "status" }, message);
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 2800);
+}
+
+function renderWelcome() {
+  const wrap = el("div", { class: "msg bot" }, el("div", { class: "bubble" }, t("welcome")), chips(t("examples")));
+  log.append(wrap);
+}
+
+function renderConversation() {
+  log.replaceChildren();
+  if (!currentConversation || !currentConversation.messages.length) { renderWelcome(); return; }
+  for (const message of currentConversation.messages) {
+    if (message.role === "user") log.append(el("div", { class: "msg user" }, message.text));
+    else if (message.role === "assistant") bot(message.data);
+    else if (message.role === "manager") log.append(el("div", { class: "msg manager" }, message.text));
+    else if (message.role === "notice") log.append(el("div", { class: "msg notice" }, message.text));
+    else if (message.role === "error") log.append(el("div", { class: "msg bot" }, el("div", { class: "bubble error", role: "alert" }, message.text)));
+  }
+  scroll();
+}
+
+function renderHistory() {
+  const list = document.getElementById("history-list");
+  list.replaceChildren();
+  const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!sorted.length) { list.append(el("div", { class: "history-label" }, t("emptyHistory"))); return; }
+  for (const conversation of sorted) {
+    const title = conversation.title || (language === "ru" ? "Новый диалог" : "New conversation");
+    const open = el("button", { type: "button", class: "history-open" + (conversation.id === currentConversation?.id ? " active" : ""), title, onclick: () => openConversation(conversation.id) }, title);
+    const remove = el("button", { type: "button", class: "history-delete", "aria-label": t("deleteChat"), title: t("deleteChat"), onclick: () => deleteConversation(conversation.id) }, "×");
+    list.append(el("div", { class: "history-row" }, open, remove));
+  }
+}
+
+function createConversation() {
+  const conversation = { id: makeId(), title: "", messages: [], updatedAt: Date.now() };
+  conversations.push(conversation);
+  currentConversation = conversation;
+  sid = conversation.id;
+  saveConversations();
+  renderHistory();
+  renderConversation();
+  input.focus();
+  closeSidebar();
+}
+
+function openConversation(id) {
+  if (busy) return;
+  currentConversation = conversations.find(c => c.id === id) || null;
+  if (!currentConversation) return createConversation();
+  sid = currentConversation.id;
+  saveConversations();
+  renderHistory();
+  renderConversation();
+  startManagerPolling();
+  closeSidebar();
+}
+
+async function deleteConversation(id) {
+  if (busy || !confirm(t("deleteConfirm"))) return;
+  const deleted = conversations.find(c => c.id === id);
+  conversations = conversations.filter(c => c.id !== id);
+  if (currentConversation?.id === id) currentConversation = null;
+  try { localStorage.setItem("paira-conversations", JSON.stringify(conversations)); } catch { notify(t("storageError")); }
+  try { await fetch("/api/chat/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid: id }) }); } catch {}
+  if (!currentConversation) createConversation();
+  else { sid = currentConversation.id; saveConversations(); renderHistory(); renderConversation(); }
+}
+
+let managerPollTimer = null;
+async function pollManagerMessages() {
+  const conversation = currentConversation;
+  if (!conversation?.managerTicket) return;
+  try {
+    const url = "/api/chat/events?sid=" + encodeURIComponent(conversation.id) + "&after=" + Number(conversation.managerCursor || 0);
+    const response = await fetch(url);
+    if (!response.ok) return;
+    const data = await response.json();
+    let changed = false;
+    if (data.manager_online && !conversation.humanNoticeShown) {
+      conversation.messages.push({ role: "notice", text: t("managerIsHandling") });
+      conversation.humanNoticeShown = true;
+      conversation.managerOnline = true;
+      changed = true;
+    }
+    for (const message of data.messages || []) conversation.messages.push({ role: "manager", text: message.text });
+    if (data.messages?.length) changed = true;
+    conversation.managerCursor = data.cursor || conversation.managerCursor || 0;
+    if (changed) {
+      conversation.updatedAt = Date.now();
+      saveConversations();
+      if (currentConversation?.id === conversation.id) {
+        renderConversation();
+        scroll();
+      }
+    }
+  } catch {}
+}
+function startManagerPolling() {
+  if (managerPollTimer) clearInterval(managerPollTimer);
+  if (!currentConversation?.managerTicket) return;
+  void pollManagerMessages();
+  managerPollTimer = setInterval(pollManagerMessages, 2500);
+}
+
+async function connectManagerForProposal(conversation, assistantData) {
+  if (!assistantData.quote || conversation.managerTicket) return;
+  const transcript = [];
+  let selectedOffer = assistantData.selected_offer || assistantData.offers?.find(offer => String(offer.id) === String(assistantData.quote.sku)) || assistantData.offers?.[0] || null;
+  for (const message of conversation.messages) {
+    if (message.role === "user" || message.role === "manager") transcript.push({ role: message.role, text: message.text });
+    if (message.role === "assistant") {
+      const text = (message.data.messages || []).map(part => part.text).join("\n");
+      if (text) transcript.push({ role: "assistant", text });
+      if (message.data.selected_offer) selectedOffer = message.data.selected_offer;
+    }
+    if (message.selected_offer) selectedOffer = message.selected_offer;
+  }
+  try {
+    const response = await fetch("/api/manager/proposal", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sid: conversation.id, selected_offer: selectedOffer, proposal: assistantData.quote, transcript })
+    });
+    if (!response.ok) throw new Error("Request failed");
+    const result = await response.json();
+    conversation.managerTicket = result.id;
+    conversation.managerCursor = result.cursor || 0;
+    conversation.messages.push({ role: "notice", text: t("managerProposalShared") });
+    conversation.updatedAt = Date.now();
+    saveConversations();
+    if (currentConversation?.id === conversation.id) {
+      renderConversation();
+      startManagerPolling();
+    }
+  } catch {
+    conversation.messages.push({ role: "error", text: t("managerProposalError") });
+    saveConversations();
+    if (currentConversation?.id === conversation.id) renderConversation();
+  }
+}
+
+async function requestManager(event) {
+  event.preventDefault();
+  if (busy) return;
+  const email = document.getElementById("customer-email").value.trim();
+  const phone = document.getElementById("customer-phone").value.trim();
+  if (!email && !phone) { notify(t("managerNeedContact")); return; }
+  const submit = document.getElementById("manager-submit");
+  const conversation = currentConversation;
+  submit.disabled = true;
+  busy = true; send.disabled = true;
+  const transcript = [];
+  let proposal = null, selectedOffer = null;
+  for (const message of conversation.messages) {
+    if (message.role === "user" || message.role === "manager") transcript.push({ role: message.role, text: message.text });
+    if (message.role === "assistant") {
+      const text = (message.data.messages || []).map(part => part.text).join("\n");
+      if (text) transcript.push({ role: "assistant", text });
+      if (message.data.quote) proposal = message.data.quote;
+    }
+    if (message.selected_offer) selectedOffer = message.selected_offer;
+  }
+  const payload = {
+    sid: conversation.id,
+    name: document.getElementById("customer-name").value.trim(), email, phone,
+    summary: document.getElementById("customer-summary").value.trim(),
+    selected_offer: selectedOffer, proposal, transcript
+  };
+  try {
+    const response = await fetch("/api/manager/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (!response.ok) throw new Error("Request failed");
+    const data = await response.json();
+    conversation.managerTicket = data.id;
+    conversation.managerCursor = data.cursor || 0;
+    conversation.messages.push({ role: "notice", text: t("managerSubmitted") });
+    saveConversations();
+    document.getElementById("manager-dialog").close();
+    if (currentConversation?.id === conversation.id) renderConversation();
+    notify(t("managerSubmitted"));
+    startManagerPolling();
+  } catch { notify(t("managerError")); }
+  finally { submit.disabled = false; busy = false; send.disabled = false; }
+}
+
+function closeSidebar() { document.body.classList.remove("sidebar-open"); }
+
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+  try { localStorage.setItem("paira-theme", theme); } catch {}
+  document.getElementById("theme-setting").value = theme;
+}
+
+function applyLanguage() {
+  document.documentElement.lang = language;
+  document.title = language === "ru" ? "Подбор ПО за минуту" : "Find software in minutes";
+  const setText = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
+  setText("app-title", t("appTitle")); setText("app-description", t("appDescription"));
+  setText("new-chat", t("newChat")); setText("history-label", t("history"));
+  setText("manager-open", t("talkManager")); setText("manager-link", t("managerDashboard"));
+  setText("settings-open", "⚙ " + t("settings")); setText("settings-top", "⚙");
+  setText("settings-title", t("settings")); setText("language-label", t("language")); setText("theme-label", t("theme")); setText("settings-note", t("settingsNote"));
+  setText("manager-title", t("managerTitle")); setText("manager-hint", t("managerHint"));
+  setText("customer-name-label", t("customerName")); setText("customer-email-label", t("customerEmail"));
+  setText("customer-phone-label", t("customerPhone")); setText("customer-summary-label", t("customerSummary")); setText("manager-submit", t("managerSubmit"));
+  setText("settings-close", "×");
+  document.getElementById("settings-close").setAttribute("aria-label", t("close"));
+  document.getElementById("settings-open").setAttribute("aria-label", t("settings"));
+  document.getElementById("settings-top").setAttribute("aria-label", t("settings"));
+  document.getElementById("mobile-menu").setAttribute("aria-label", t("openHistory"));
+  document.getElementById("sidebar").setAttribute("aria-label", t("history"));
+  document.getElementById("sidebar-shade").setAttribute("aria-label", t("close"));
+  document.querySelector('label[for="text"]').textContent = t("inputLabel");
+  input.placeholder = t("placeholder"); send.setAttribute("aria-label", t("send"));
+  const langSelect = document.getElementById("language-setting");
+  langSelect.value = language;
+  document.querySelector('#theme-setting option[value="light"]').textContent = t("light");
+  document.querySelector('#theme-setting option[value="dark"]').textContent = t("dark");
+  renderHistory();
+  renderConversation();
+  try { localStorage.setItem("paira-language", language); } catch {}
+}
+
+async function ask(text, options = {}) {
   text = text.trim();
   if (!text || busy) return;
   busy = true;
   send.disabled = true;
   log.append(el("div", { class: "msg user" }, text));
-  const typing = el("div", { class: "typing" }, "Ищу в каталоге", el("span", {}, "."), el("span", {}, "."), el("span", {}, "."));
+  const typing = el("div", { class: "typing" }, t("searching"), el("span", {}, "."), el("span", {}, "."), el("span", {}, "."));
   log.append(typing);
+  currentConversation.messages.push({ role: "user", text, ...(options.selection ? { selected_offer: options.selection } : {}) });
+  currentConversation.title ||= text.length > 48 ? text.slice(0, 47).trimEnd() + "…" : text;
+  currentConversation.updatedAt = Date.now();
+  saveConversations(); renderHistory();
   input.value = "";
   scroll();
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, text }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, text, language, selection: options.selection }) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || r.status);
     typing.remove();
     if (data.error && !(data.messages || []).length) throw new Error(data.error.text);
+    if (data.human) {
+      if (!currentConversation.humanNoticeShown) {
+        currentConversation.messages.push({ role: "notice", text: t("managerIsHandling") });
+        currentConversation.humanNoticeShown = true;
+        currentConversation.managerOnline = true;
+        startManagerPolling();
+      }
+      saveConversations(); renderConversation();
+      return;
+    }
+    currentConversation.messages.push({ role: "assistant", data });
+    currentConversation.updatedAt = Date.now();
+    saveConversations();
     bot(data);
+    if (data.quote) await connectManagerForProposal(currentConversation, data);
   } catch (e) {
     typing.remove();
     input.value = text;
-    log.append(el("div", { class: "msg bot" }, el("div", { class: "bubble error", role: "alert" }, "Не получилось ответить. Текст вернул в поле ввода, отправьте ещё раз.")));
+    const errorText = t("sendError");
+    currentConversation.messages.push({ role: "error", text: errorText });
+    saveConversations();
+    log.append(el("div", { class: "msg bot" }, el("div", { class: "bubble error", role: "alert" }, errorText)));
     scroll();
   } finally {
     busy = false;
@@ -357,10 +769,31 @@ input.addEventListener("keydown", (e) => {
 });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; });
 
-log.append(el("div", { class: "msg bot" },
-  el("div", { class: "bubble" }, "Здравствуйте! Помогу выбрать программу или лицензию: найду нужную редакцию, подберу варианты под задачу, подскажу российский аналог и подготовлю черновик КП."),
-  chips(EXAMPLES),
-));
+document.getElementById("new-chat").addEventListener("click", () => { if (!busy) createConversation(); });
+document.getElementById("settings-open").addEventListener("click", () => document.getElementById("settings-dialog").showModal());
+document.getElementById("settings-top").addEventListener("click", () => document.getElementById("settings-dialog").showModal());
+document.getElementById("manager-open").addEventListener("click", () => {
+  if (currentConversation?.managerTicket) { notify(t("managerSubmitted")); return; }
+  document.getElementById("manager-dialog").showModal();
+});
+document.getElementById("manager-form").addEventListener("submit", requestManager);
+document.getElementById("manager-dialog").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+document.getElementById("settings-close").addEventListener("click", () => document.getElementById("settings-dialog").close());
+document.getElementById("settings-dialog").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+document.getElementById("language-setting").addEventListener("change", e => { language = e.target.value === "en" ? "en" : "ru"; applyLanguage(); });
+document.getElementById("theme-setting").addEventListener("change", e => { theme = e.target.value === "dark" ? "dark" : "light"; applyTheme(); });
+document.getElementById("mobile-menu").addEventListener("click", () => document.body.classList.add("sidebar-open"));
+document.getElementById("sidebar-shade").addEventListener("click", closeSidebar);
+
+applyTheme();
+conversations = readConversations();
+let activeId = null;
+try { activeId = localStorage.getItem("paira-active-conversation"); } catch {}
+currentConversation = conversations.find(c => c.id === activeId) || conversations.sort((a, b) => b.updatedAt - a.updatedAt)[0] || null;
+if (!currentConversation) createConversation();
+else sid = currentConversation.id;
+applyLanguage();
+startManagerPolling();
 </script>
 </body>
 </html>
