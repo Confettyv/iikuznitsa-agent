@@ -104,7 +104,7 @@
       "hold": 3500
     },
     {
-      "caption": "Менеджер отвечает в кабинете /manager, ответ приходит клиенту в тот же чат",
+      "caption": "Менеджер отвечает в кабинете /manager, ответ приходит клиенту в тот же чат, статус заявки виден в панели слева",
       "eval": "fetch('/api/manager/respond',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer __KEY__'},body:JSON.stringify({ticket_id:ticket,text:\"Добрый день! Скидку 15% на 50 лицензий согласую сегодня, счёт на организацию пришлю на почту.\"})})",
       "until": "document.querySelectorAll('.bubble.manager').length >= 2",
       "hold": 6500
@@ -151,6 +151,22 @@
       "hold": 6000
     },
     {
+      "caption": "Вопрос о заказе и личном кабинете",
+      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
+      "type": "Где взять ключ после оплаты?",
+      "hold": 400
+    },
+    {
+      "eval": "document.getElementById('form').requestSubmit()",
+      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
+      "hold": 300
+    },
+    {
+      "caption": "Ответ кодом по справке Softline со ссылкой на статью: 0 ₽",
+      "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
+      "hold": 6000
+    },
+    {
       "caption": "Кабинет менеджера: заявка с перепиской, выбранным товаром и КП",
       "eval": "sessionStorage.setItem('paira-manager-key','__KEY__'); location.href = '/manager'",
       "hold": 3500
@@ -158,6 +174,16 @@
     {
       "eval": "document.querySelector('#requests button, #requests li, #requests [role=button]')?.click()",
       "hold": 7000
+    },
+    {
+      "caption": "Удачный ответ менеджер отмечает «Сохранить в базу ответов»: на похожий вопрос консультант ответит сам",
+      "eval": "document.getElementById('save-answer')?.scrollIntoView({block:'center'})",
+      "hold": 6000
+    },
+    {
+      "caption": "Менеджер закрывает заявку, клиент видит статус «Заявка закрыта», и консультант снова отвечает сам",
+      "eval": "document.getElementById('close-ticket')?.click()",
+      "hold": 5500
     },
     {
       "caption": "Ответ модели стоит 0,07 ₽, ответ кодом 0 ₽. Прогон: 13 из 13 сценариев задания, 42 из 43 вместе с реальными обращениями",
