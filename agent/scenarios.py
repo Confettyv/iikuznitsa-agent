@@ -77,6 +77,7 @@ def run(agent: Agent, case: dict[str, Any]) -> dict[str, Any]:
                 "tools": [s["tool"] for s in out["steps"]],
                 "ms": out["usage"]["ms"],
                 "tokens": out["usage"]["in"] + out["usage"]["out"],
+                "usage": {k: out["usage"][k] for k in ("model", "in", "cached", "out", "tools")},
                 "rub": out["usage"]["rub"],
                 "bad": check(turn.get("expect", {}), out),
             }
