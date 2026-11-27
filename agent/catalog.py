@@ -169,19 +169,29 @@ def pick(offers: list[Offer], key: str, want: str) -> list[Offer]:
     return [o for o in offers if want_l in o.params.get(key, "").lower()]
 
 
+def coverage(wanted: list[str], name: str) -> int:
+    have = re.findall(r"\w+", name.lower())
+    return sum(
+        any(h == w or (not w.isdigit() and h.startswith(stem(w)[1:-2])) for h in have)
+        for w in wanted
+    )
+
+
 def stem(word: str) -> str:
     if re.fullmatch(r"[а-яё]+", word) and len(word) >= 5:
         word = word[: -2 if len(word) > 6 else -1]
     return f'"{word}"*'
 
 
-def fts_query(text: str, joiner: str) -> str:
+def fts_query(text: str, joiner: str, column: str = "") -> str:
     words = [
         w
         for w in re.findall(r"\w+", text.lower())
-        if w not in STOP and len(w) > 1 and not (w.isdigit() and len(w) < 4)
+        if w not in STOP
+        and (len(w) > 1 or w.isdigit())
+        and (column or not w.isdigit() or len(w) > 3)
     ]
-    return f" {joiner} ".join(stem(w) for w in words)
+    return f" {joiner} ".join(column + stem(w) for w in words)
 
 
 class Catalog:
@@ -212,24 +222,22 @@ class Catalog:
         ]
 
     def search(self, text: str, limit: int = 5, domestic: bool = False) -> list[Group]:
-        for joiner in ("AND", "OR"):
-            query = fts_query(text, joiner)
+        for joiner, column in (("AND", "name : "), ("AND", ""), ("OR", "")):
+            query = fts_query(text, joiner, column)
             if not query:
                 return []
-            ids = [
-                r[0]
-                for r in self.db.execute(
-                    "select f.rowid from offers_fts f join offers o on o.id = f.rowid "
-                    "where offers_fts match ? and (? = 0 or o.domestic != '') "
-                    "order by bm25(offers_fts, 10, 6, 3, 1) limit 300",
-                    (query, int(domestic)),
-                )
-            ]
-            if ids:
+            rows = self.db.execute(
+                "select o.id, o.grp, o.name from offers_fts f join offers o on o.id = f.rowid "
+                "where offers_fts match ? and (? = 0 or o.domestic != '') "
+                "order by bm25(offers_fts, 10, 6, 3, 1) limit 300",
+                (query, int(domestic)),
+            ).fetchall()
+            if rows:
                 break
+        wanted = [w for w in re.findall(r"\w+", text.lower()) if w not in STOP]
+        rows.sort(key=lambda r: -coverage(wanted, r[2]))
         groups: list[int] = []
-        for oid in ids:
-            grp = self.db.execute("select grp from offers where id = ?", (oid,)).fetchone()[0]
+        for oid, grp, _ in rows:
             key = grp or -oid
             if key not in groups:
                 groups.append(key)

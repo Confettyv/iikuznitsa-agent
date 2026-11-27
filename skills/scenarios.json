@@ -188,5 +188,36 @@
     }
    }
   ]
+ },
+ {
+  "name": "Быстрый ответ кодом: цена по названию",
+  "turns": [
+   {
+    "say": "Добрый день! Сколько стоит Windows 11 Pro?",
+    "expect": {
+     "tools": [
+      "search_products"
+     ],
+     "offers": true,
+     "contains": [
+      "₽"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "name": "Быстрый ответ кодом: российский аналог",
+  "turns": [
+   {
+    "say": "Есть ли российский аналог Microsoft Office?",
+    "expect": {
+     "tools": [
+      "russian_analogs"
+     ],
+     "offers": true
+    }
+   }
+  ]
  }
 ]

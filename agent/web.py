@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from agent import config, skills
+from agent import config, fast, skills
 from agent.catalog import Offer
 from agent.core import Agent, Request
 from agent.llm import OpenAICompatible
@@ -39,6 +39,13 @@ class Sessions:
             state = self.items.pop(sid, None) or {
                 "memory": "",
                 "history": [],
+                "task": {
+                    "questions": 0,
+                    "variants": 0,
+                    "budget": False,
+                    "analog": False,
+                    "quote": False,
+                },
                 "lock": threading.Lock(),
             }
             self.items[sid] = state
@@ -78,6 +85,18 @@ def quote(offer_id: int, need: int) -> dict[str, Any] | None:
     }
 
 
+def track(
+    task: dict[str, Any], res: dict[str, Any], offers: list[Offer], kp: Any
+) -> dict[str, Any]:
+    asked = any("?" in m["text"] for m in res["messages"])
+    task["questions"] += bool(asked and not offers and not task["variants"])
+    task["variants"] = max(task["variants"], len(offers))
+    task["budget"] |= any("budget" in s["args"] for s in res.get("steps", []))
+    task["analog"] |= any(o.domestic for o in offers)
+    task["quote"] |= kp is not None
+    return task
+
+
 def cost(usage: dict[str, Any]) -> float:
     return round((int(usage["in"]) * PRICE_IN + int(usage["out"]) * PRICE_OUT) / 1e6, 4)
 
@@ -88,18 +107,20 @@ def reply(
     history = "\n".join(state["history"][-HISTORY_TURNS:])
     data = {"page": page} if PAGE.fullmatch(page) else {}
     req = Request("message", text, 0, f"chat:{sid}", data, state["memory"], history)
-    res = agent.handle(req)
+    res = fast.answer(text) or agent.handle(req)
     if res["memory"]:
         state["memory"] = res["memory"]
     said = " ".join(m["text"] for m in res["messages"])
     state["history"] += [f"клиент: {text}", f"помощник: {said}"]
     offers = [o for oid in res.get("offers", []) if (o := catalog().offer(oid))]
     q = res.get("quote")
+    kp = quote(q["offer"], q["qty"]) if q else None
     return {
         "messages": res["messages"],
         "offers": [card(o) for o in offers],
         "quick_replies": res.get("quick_replies", []),
-        "quote": quote(q["offer"], q["qty"]) if q else None,
+        "quote": kp,
+        "task": track(state["task"], res, offers, kp),
         "steps": res.get("steps", []),
         "usage": {**res["usage"], "rub": cost(res["usage"])},
         "error": res["error"],
