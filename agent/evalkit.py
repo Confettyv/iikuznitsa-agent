@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
-import os
 import re
 import statistics
 import sys
@@ -28,8 +27,9 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
+from agent import config
 from agent.llm import ChatModel, OpenAICompatible
 
 END = "[END]"
@@ -45,6 +45,12 @@ class Answer:
 
 
 Target = Callable[[list[Turn], dict[str, Any]], Answer]  # (переписка, meta персоны) → ответ
+
+
+class Simulator(Protocol):
+    def ask(
+        self, prompt: str, json_out: bool = False, max_tokens: int = 400
+    ) -> tuple[str, int]: ...
 
 
 @dataclass(frozen=True)
@@ -181,7 +187,7 @@ def check(p: Persona, history: list[Turn]) -> list[str]:
     return fails
 
 
-def judge(sim: Sim | Dry, history: list[Turn], rubric: dict[str, Any],
+def judge(sim: Simulator, history: list[Turn], rubric: dict[str, Any],
           who: str = "", skip: int = 0) -> tuple[dict[str, Any], int]:
     axes = [a["id"] for a in rubric["axes"]]
     if len([1 for role, _ in history if role == "bot"]) <= skip:
@@ -195,7 +201,7 @@ def judge(sim: Sim | Dry, history: list[Turn], rubric: dict[str, Any],
     return scores, used
 
 
-def converse(p: Persona, target: Target, sim: Sim | Dry, rubric: dict[str, Any]) -> Result:
+def converse(p: Persona, target: Target, sim: Simulator, rubric: dict[str, Any]) -> Result:
     r = Result(p.name)
     if p.opening:
         r.history.append(("bot", p.opening))
@@ -223,7 +229,7 @@ def converse(p: Persona, target: Target, sim: Sim | Dry, rubric: dict[str, Any])
     return r
 
 
-def run(personas: list[Persona], target: Target, sim: Sim | Dry, rubric: dict[str, Any],
+def run(personas: list[Persona], target: Target, sim: Simulator, rubric: dict[str, Any],
         jobs: int = 4, budget: Budget | None = None) -> list[Result]:
     def one(p: Persona) -> Result:
         if budget is not None and budget.spent:
@@ -272,7 +278,7 @@ def aggregate(runs: list[list[dict[str, Any]]], rubric: dict[str, Any],
             "personas": table}
 
 
-def agreement(folder: Path, sim: Sim | Dry, rubric: dict[str, Any]) -> dict[str, Any]:
+def agreement(folder: Path, sim: Simulator, rubric: dict[str, Any]) -> dict[str, Any]:
     """Судья против оценок владельца на живых диалогах: без этого числа судье не верят."""
     rows = json.loads((folder / "real.json").read_text(encoding="utf-8"))
     axes = [a["id"] for a in rubric["axes"]]
@@ -336,8 +342,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry:
         sim = Dry([a["id"] for a in rubric["axes"]])
     else:
-        sim = Sim(OpenAICompatible(os.environ["LLM_URL"], os.environ["LLM_KEY"]),
-                  os.environ["SIM_MODEL"], budget)
+        settings = config.load()
+        sim = Sim(
+            OpenAICompatible(settings.llm_url, settings.llm_key), settings.sim_model, budget
+        )
     if args.real:
         print(json.dumps(agreement(args.folder, sim, rubric), ensure_ascii=False))
         return 0

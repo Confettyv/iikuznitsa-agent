@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from agent import llm
@@ -10,7 +12,7 @@ def model(
 ) -> llm.OpenAICompatible:
     client = llm.OpenAICompatible("http://x", "k")
     monkeypatch.setattr(client, "_post", lambda body, timeout: replies.pop(0))
-    monkeypatch.setattr(llm.time, "sleep", sleeps.append)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
     return client
 
 

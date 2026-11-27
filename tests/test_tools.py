@@ -1,3 +1,5 @@
+import json
+
 from agent.tools import Ctx, call
 
 
@@ -16,3 +18,17 @@ def test_category_fits_users_and_budget_with_new_licenses_only() -> None:
     out = call(Ctx(0, {}), "category_products", args, cap=4000)
     assert '"offer": 11' in out and '"total": 4000' in out
     assert '"offer": 12' not in out and '"offer": 20' not in out
+
+
+def test_variants_translate_new_license_and_years_to_catalog_values() -> None:
+    args = {
+        "group": 100,
+        "chosen": {
+            "Тип лицензии": "Новая лицензия",
+            "Срок действия": "2 года",
+            "К-во пользователей до": "50",
+        },
+    }
+    out = call(Ctx(0, {}), "product_variants", json.dumps(args, ensure_ascii=False), cap=4000)
+    assert '"id": 13' in out
+    assert '"variants_left": 1' in out

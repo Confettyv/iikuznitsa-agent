@@ -9,7 +9,6 @@ import json
 import logging
 import re
 import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -24,7 +23,6 @@ log = logging.getLogger("agent.core")
 # Потолок, а не расход: рассуждающие модели (Gemini flash, Haiku через шлюз) тратят его и на
 # рассуждение, при малом потолке JSON обрывается на середине
 MAX_TOKENS = 8000
-TOOL_THREADS = 4
 CHARS_PER_TOKEN = 3
 OUTPUT = "output.json"
 FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
@@ -274,14 +272,9 @@ class Agent:
     def _run_tools(self, ctx: agent_tools.Ctx, reply: Reply, run: Run) -> list[dict[str, Any]]:
         cap = self.settings.tool_output_cap
         run.tools += len(reply.tool_calls)
-        with ThreadPoolExecutor(max_workers=min(TOOL_THREADS, len(reply.tool_calls))) as pool:
-            outputs = list(
-                pool.map(
-                    lambda c: agent_tools.call(ctx, c.name, c.arguments, cap=cap), reply.tool_calls
-                )
-            )
-        # В историю по одному вызову на ход: шлюз за ai.paira.ru теряет результаты
-        # параллельных вызовов («[tool result not available]»), одиночные доходят
+        outputs = [
+            agent_tools.call(ctx, c.name, c.arguments, cap=cap) for c in reply.tool_calls
+        ]
         whole = reply.as_message()
         history: list[dict[str, Any]] = []
         for i, (call, out) in enumerate(zip(whole["tool_calls"], outputs, strict=True)):

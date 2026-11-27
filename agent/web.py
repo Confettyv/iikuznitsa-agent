@@ -1,6 +1,6 @@
+import hmac
 import json
 import logging
-import os
 import re
 import threading
 from collections import OrderedDict
@@ -8,11 +8,13 @@ from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 from agent import config, fast, skills
 from agent.catalog import Offer
 from agent.core import Agent, Request
 from agent.llm import OpenAICompatible
+from agent.manager_support import ManagerInbox
 from agent.tools import catalog
 from agent.usage import Usage
 
@@ -23,9 +25,6 @@ HISTORY_TURNS = 6
 SESSIONS_MAX = 2000
 TEXT_MAX = 1000
 PAGE = re.compile(r"store\.softline\.ru/[\w/.-]{0,120}")
-PRICE_IN = float(os.environ.get("PRICE_IN_RUB_1M", "0"))
-PRICE_OUT = float(os.environ.get("PRICE_OUT_RUB_1M", "0"))
-
 log = logging.getLogger("web")
 
 
@@ -52,6 +51,10 @@ class Sessions:
             while len(self.items) > SESSIONS_MAX:
                 self.items.popitem(last=False)
             return state
+
+    def delete(self, sid: str) -> None:
+        with self.lock:
+            self.items.pop(sid, None)
 
 
 def card(offer: Offer) -> dict[str, Any]:
@@ -104,15 +107,32 @@ def track(
     return task
 
 
-def cost(usage: dict[str, Any]) -> float:
-    return round((int(usage["in"]) * PRICE_IN + int(usage["out"]) * PRICE_OUT) / 1e6, 4)
+def cost(usage: dict[str, Any], settings: config.Settings) -> float:
+    return round(
+        (
+            int(usage["in"]) * settings.price_in_rub_1m
+            + int(usage["out"]) * settings.price_out_rub_1m
+        )
+        / 1e6,
+        4,
+    )
 
 
 def reply(
-    agent: Agent, state: dict[str, Any], sid: str, text: str, page: str = ""
+    agent: Agent, state: dict[str, Any], sid: str, text: str, page: str = "", language: str = "ru",
+    selection: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     history = "\n".join(state["history"][-HISTORY_TURNS:])
-    data = {"page": page} if PAGE.fullmatch(page) else {}
+    data: dict[str, Any] = {"language": language}
+    if PAGE.fullmatch(page):
+        data["page"] = page
+    if selection:
+        try:
+            selected = catalog().offer(int(selection.get("id", 0)))
+        except (TypeError, ValueError):
+            selected = None
+        if selected:
+            data["selected_offer"] = card(selected)
     req = Request("message", text, 0, f"chat:{sid}", data, state["memory"], history)
     res = fast.answer(text) or agent.handle(req)
     if res["memory"]:
@@ -128,8 +148,9 @@ def reply(
         "quick_replies": res.get("quick_replies", []),
         "quote": kp,
         "task": track(state["task"], res, offers, kp),
+        "selected_offer": data.get("selected_offer"),
         "steps": res.get("steps", []),
-        "usage": {**res["usage"], "rub": cost(res["usage"])},
+        "usage": {**res["usage"], "rub": cost(res["usage"], agent.settings)},
         "error": res["error"],
     }
 
@@ -137,6 +158,12 @@ def reply(
 class Handler(BaseHTTPRequestHandler):
     agent: Agent
     sessions: Sessions
+    manager_inbox: ManagerInbox
+
+    def manager_authorized(self) -> bool:
+        expected = self.agent.settings.manager_dashboard_key
+        supplied = self.headers.get("Authorization", "")
+        return bool(expected) and hmac.compare_digest(supplied, "Bearer " + expected)
 
     def send(self, code: int, body: bytes, kind: str) -> None:
         self.send_response(code)
@@ -150,6 +177,32 @@ class Handler(BaseHTTPRequestHandler):
         self.send(code, json.dumps(data, ensure_ascii=False).encode(), "application/json")
 
     def do_GET(self) -> None:
+        parsed = urlsplit(self.path)
+        if parsed.path == "/manager":
+            page = (STATIC / "manager.html").read_bytes()
+            return self.send(200, page, "text/html; charset=utf-8")
+        if parsed.path == "/api/manager/requests":
+            if not self.manager_authorized():
+                return self.send_json(401, {"error": "manager key required"})
+            return self.send_json(200, {"requests": self.manager_inbox.list()})
+        if parsed.path == "/api/chat/events":
+            query = parse_qs(parsed.query)
+            sid = str((query.get("sid") or [""])[0])[:64]
+            try:
+                after = max(0, int((query.get("after") or ["0"])[0]))
+            except ValueError:
+                after = 0
+            ticket = self.manager_inbox.by_sid(sid)
+            messages = ticket.get("messages", []) if ticket else []
+            replies = [m for m in messages if m.get("role") == "manager"]
+            return self.send_json(
+                200,
+                {
+                    "messages": replies[after:],
+                    "cursor": len(replies),
+                    "manager_online": bool(ticket and ticket.get("status") == "active"),
+                },
+            )
         if self.path == "/health":
             self.send_json(200, {"ok": True})
         elif self.path in ("/", "/index.html"):
@@ -158,6 +211,100 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "not found"})
 
     def do_POST(self) -> None:
+        if self.path == "/api/manager/proposal":
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                if size > 100_000:
+                    return self.send_json(413, {"error": "request too large"})
+                body = json.loads(self.rfile.read(size))
+                if not isinstance(body, dict):
+                    raise ValueError("request body must be an object")
+                sid = str(body.get("sid", ""))[:64]
+                if not sid:
+                    raise ValueError("sid is required")
+                existing = self.manager_inbox.by_sid(sid)
+                if existing:
+                    self.manager_inbox.update_context(
+                        existing["id"], body.get("selected_offer"), body.get("proposal")
+                    )
+                    created = self.manager_inbox.by_id(existing["id"]) or existing
+                else:
+                    body["sid"] = sid
+                    body["name"] = body.get("name") or "Посетитель сайта"
+                    body["summary"] = body.get("summary") or "В чате собран черновик КП."
+                    body["auto_proposal"] = True
+                    created = self.manager_inbox.create(body)
+                state = self.sessions.get(sid)
+                with state["lock"]:
+                    state["ticket_id"] = created["id"]
+                return self.send_json(201, {"id": created["id"], "cursor": 0})
+            except (ValueError, TypeError, json.JSONDecodeError) as e:
+                return self.send_json(400, {"error": str(e)[:200]})
+        if self.path == "/api/manager/request":
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                if size > 100_000:
+                    return self.send_json(413, {"error": "request too large"})
+                body = json.loads(self.rfile.read(size))
+                if not isinstance(body, dict):
+                    raise ValueError("request body must be an object")
+                created = self.manager_inbox.create(body)
+                state = self.sessions.get(created["sid"])
+                with state["lock"]:
+                    state["ticket_id"] = created["id"]
+                replies = sum(1 for m in created["messages"] if m["role"] == "manager")
+                return self.send_json(201, {"id": created["id"], "cursor": replies})
+            except (ValueError, TypeError, json.JSONDecodeError) as e:
+                return self.send_json(400, {"error": str(e)[:200]})
+        if self.path == "/api/manager/respond":
+            if not self.manager_authorized():
+                return self.send_json(401, {"error": "manager key required"})
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(size, 8_192)))
+                if not isinstance(body, dict):
+                    raise ValueError("request body must be an object")
+                ticket_id, text = str(body["ticket_id"])[:64], str(body["text"]).strip()[:2000]
+                if not text:
+                    raise ValueError("message is empty")
+                ticket = self.manager_inbox.add_message(ticket_id, "manager", text)
+                if ticket is None:
+                    return self.send_json(404, {"error": "request not found"})
+                state = self.sessions.get(ticket["sid"])
+                with state["lock"]:
+                    state["ticket_id"] = ticket_id
+                    state["human"] = True
+                return self.send_json(200, {"ok": True})
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
+                return self.send_json(400, {"error": str(e)[:200]})
+        if self.path == "/api/manager/join":
+            if not self.manager_authorized():
+                return self.send_json(401, {"error": "manager key required"})
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(size, 1_024)))
+                if not isinstance(body, dict):
+                    raise ValueError("request body must be an object")
+                ticket_id = str(body["ticket_id"])[:64]
+                ticket = self.manager_inbox.set_status(ticket_id, "active")
+                if ticket is None:
+                    return self.send_json(404, {"error": "request not found"})
+                state = self.sessions.get(ticket["sid"])
+                with state["lock"]:
+                    state["ticket_id"] = ticket_id
+                    state["human"] = True
+                return self.send_json(200, {"ok": True})
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
+                return self.send_json(400, {"error": str(e)[:200]})
+        if self.path == "/api/chat/delete":
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(size, 1024)))
+                sid = str(body["sid"])[:64]
+            except (ValueError, KeyError, TypeError):
+                return self.send_json(400, {"error": "нужен sid"})
+            self.sessions.delete(sid)
+            return self.send_json(200, {"ok": True})
         if self.path != "/api/chat":
             return self.send_json(404, {"error": "not found"})
         try:
@@ -172,7 +319,24 @@ class Handler(BaseHTTPRequestHandler):
         with state["lock"]:
             try:
                 page = str(body.get("page", ""))
-                self.send_json(200, reply(self.agent, state, sid, text, page))
+                language = "en" if body.get("language") == "en" else "ru"
+                ticket = self.manager_inbox.by_sid(sid)
+                if ticket:
+                    state["ticket_id"] = ticket["id"]
+                    if ticket.get("status") == "active":
+                        state["human"] = True
+                open_id = state.get("ticket_id")
+                if open_id:
+                    self.manager_inbox.add_message(open_id, "customer", text)
+                if state.get("human") and open_id:
+                    return self.send_json(200, {"human": True, "messages": []})
+                result = reply(self.agent, state, sid, text, page, language, body.get("selection"))
+                if ticket_id:
+                    for message in result.get("messages", []):
+                        self.manager_inbox.add_message(ticket_id, "assistant", message["text"])
+                    selected = result.get("selected_offer")
+                    self.manager_inbox.update_context(ticket_id, selected, result.get("quote"))
+                self.send_json(200, result)
             except Exception:
                 log.exception("chat failed")
                 self.send_json(500, {"error": "не получилось ответить"})
@@ -189,10 +353,13 @@ def main() -> None:
     model = OpenAICompatible(settings.llm_url, settings.llm_key) if settings.llm_url else None
     Handler.agent = Agent(settings, Usage(settings.usage_db), model)
     Handler.sessions = Sessions()
+    requests_path = Path(settings.manager_requests_db)
+    if not requests_path.is_absolute():
+        requests_path = config.ROOT / requests_path
+    Handler.manager_inbox = ManagerInbox(requests_path)
     catalog()
-    port = int(os.environ.get("PORT", "8080"))
-    log.info("listening on %d, fake=%s", port, settings.fake)
-    ThreadingHTTPServer((os.environ.get("HOST", "127.0.0.1"), port), Handler).serve_forever()
+    log.info("listening on %d, fake=%s", settings.port, settings.fake)
+    ThreadingHTTPServer((settings.host, settings.port), Handler).serve_forever()
 
 
 if __name__ == "__main__":

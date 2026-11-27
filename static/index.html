@@ -89,6 +89,21 @@ main { flex: 1; overflow-y: auto; padding: 16px; }
 }
 .bubble.handoff { background: var(--warn-soft); border-color: transparent; }
 .bubble.handoff strong { display: block; color: var(--warn); font-size: 14px; margin-bottom: 2px; }
+.bubble.manager { background: var(--ok-soft); border-color: transparent; }
+.bubble.manager strong { display: block; color: var(--ok); font-size: 14px; margin-bottom: 2px; }
+.bubble .btn { display: block; margin-top: 8px; }
+.head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.head > div { min-width: 0; }
+.btn.ghost { background: var(--surface); color: var(--accent); border: 1px solid var(--line); flex: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 20px; width: min(440px, calc(100vw - 32px)); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+dialog h2 { margin: 0 0 4px; font-size: 18px; }
+dialog p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+dialog label { display: block; margin: 10px 0 4px; font-size: 14px; font-weight: 600; }
+dialog input, dialog textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 10px 12px; min-height: 44px; }
+dialog .err { color: var(--warn); font-size: 14px; margin: 8px 0 0; }
+dialog .actions { margin-top: 16px; justify-content: flex-end; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gap); }
 .card {
   background: var(--surface);
@@ -198,8 +213,10 @@ textarea {
 <body>
 <header>
   <div class="wrap">
+    <div class="head"><div>
     <h1>Подбор программ и лицензий Softline</h1>
     <p>Цены, редакции и наличие берутся из каталога store.softline.ru. Скидки и тендеры обсуждает менеджер магазина.</p>
+    </div><button class="btn ghost" id="call" type="button">Позвать менеджера</button></div>
     <ul class="task" id="task" aria-label="Что уже сделано по задаче"></ul>
   </div>
 </header>
@@ -215,6 +232,23 @@ textarea {
     </button>
   </div>
 </form>
+<dialog id="mgr" aria-labelledby="mgr-title">
+  <form id="mgr-form" method="dialog" novalidate>
+    <h2 id="mgr-title">Передать менеджеру</h2>
+    <p>Менеджер магазина получит переписку и выбранное предложение, ответит в этом чате или свяжется с вами.</p>
+    <label for="mgr-name">Как к вам обращаться</label>
+    <input id="mgr-name" name="name" autocomplete="name" required maxlength="120">
+    <label for="mgr-contact">Почта или телефон</label>
+    <input id="mgr-contact" name="contact" autocomplete="email" inputmode="email" required maxlength="200">
+    <label for="mgr-summary">Что нужно (необязательно)</label>
+    <textarea id="mgr-summary" name="summary" rows="2" maxlength="2000"></textarea>
+    <p class="err" id="mgr-err" role="alert" hidden></p>
+    <div class="actions">
+      <button class="btn ghost" type="button" id="mgr-cancel">Отмена</button>
+      <button class="btn" type="submit" id="mgr-send">Отправить</button>
+    </div>
+  </form>
+</dialog>
 <script>
 const log = document.getElementById("log");
 const main = document.getElementById("main");
@@ -230,6 +264,8 @@ const EXAMPLES = [
 ];
 const sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
 let busy = false;
+const transcript = [];
+let lastQuote = null, ticket = null, cursor = 0, poller = null;
 
 function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
@@ -272,7 +308,7 @@ function kp(q, wrap) {
   const qty = q.need && q.need !== q.qty ? q.qty + " (на " + q.need + ")" : String(q.qty);
   return el("section", { class: "kp", "aria-label": "Черновик коммерческого предложения" },
     el("h3", {}, "Черновик коммерческого предложения"),
-    el("p", { class: "note" }, "Сохраните в PDF и отправьте менеджеру магазина: он проверит наличие и выставит счёт. Цены с учётом налогов."),
+    el("p", { class: "note" }, "Сохраните в PDF или передайте менеджеру магазина: он проверит наличие и выставит счёт. Цены с учётом налогов."),
     el("div", { class: "table-scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", {}, "Артикул"), el("th", {}, "Наименование"), el("th", { class: "n" }, "Кол-во"), el("th", { class: "n" }, "Цена"), el("th", { class: "n" }, "Сумма"), el("th", { class: "n" }, "В т. ч. НДС"))),
       el("tbody", {},
@@ -286,13 +322,14 @@ function kp(q, wrap) {
       el("li", {}, "Срок поставки: " + q.delivery),
       el("li", {}, "Срок действия предложения: до " + q.valid_until),
     ),
-    el("button", { type: "button", class: "btn", onclick: () => {
+    el("div", { class: "actions" }, el("button", { type: "button", class: "btn", onclick: () => {
       wrap.classList.add("printing");
       document.body.classList.add("print-kp");
       window.print();
       document.body.classList.remove("print-kp");
       wrap.classList.remove("printing");
     } }, "Сохранить в PDF"),
+    el("button", { type: "button", class: "btn ghost", onclick: callManager }, "Передать менеджеру")),
   );
 }
 
@@ -331,12 +368,15 @@ function bot(data) {
   const wrap = el("div", { class: "msg bot" });
   for (const m of data.messages || []) {
     const bubble = el("div", { class: "bubble" + (m.kind === "handoff" ? " handoff" : "") });
-    if (m.kind === "handoff") bubble.append(el("strong", {}, "Передаю менеджеру"));
+    if (m.kind === "handoff") bubble.append(el("strong", {}, "Нужен менеджер"));
     bubble.append(m.text);
+    if (m.kind === "handoff" && !ticket) bubble.append(el("button", { type: "button", class: "btn ghost", onclick: callManager }, "Передать менеджеру"));
     wrap.append(bubble);
   }
   if (data.offers && data.offers.length) wrap.append(el("div", { class: "cards" }, ...data.offers.map(card)));
-  if (data.quote) wrap.append(kp(data.quote, wrap));
+  if (data.quote) { lastQuote = data.quote; wrap.append(kp(data.quote, wrap)); }
+  const said = (data.messages || []).map((m) => m.text).join("\n");
+  if (said) transcript.push({ role: "assistant", text: said });
   const c = chips(data.quick_replies);
   if (c) wrap.append(c);
   if (data.usage) wrap.append(steps(data));
@@ -351,6 +391,7 @@ async function ask(text) {
   busy = true;
   send.disabled = true;
   log.append(el("div", { class: "msg user" }, text));
+  transcript.push({ role: "user", text });
   const typing = el("div", { class: "typing" }, "Ищу в каталоге", el("span", {}, "."), el("span", {}, "."), el("span", {}, "."));
   log.append(typing);
   input.value = "";
@@ -377,6 +418,65 @@ async function ask(text) {
     input.focus();
   }
 }
+
+function note(kind, title, text) {
+  log.append(el("div", { class: "msg bot" }, el("div", { class: "bubble " + kind }, el("strong", {}, title), text)));
+  scroll();
+}
+
+const mgr = document.getElementById("mgr");
+const mgrForm = document.getElementById("mgr-form");
+const mgrErr = document.getElementById("mgr-err");
+function callManager() {
+  if (ticket) return note("manager", "Заявка уже у менеджера", "Его ответ появится в этом чате.");
+  mgrErr.hidden = true;
+  mgr.showModal();
+  document.getElementById("mgr-name").focus();
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/chat/events?sid=" + encodeURIComponent(sid) + "&after=" + cursor);
+    if (!r.ok) return;
+    const data = await r.json();
+    for (const m of data.messages || []) note("manager", "Менеджер", m.text);
+    cursor = data.cursor ?? cursor;
+  } catch {}
+}
+
+mgrForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = mgrForm.name.value.trim();
+  const contact = mgrForm.contact.value.trim();
+  if (!name || !contact) {
+    mgrErr.textContent = "Укажите имя и почту или телефон, чтобы менеджер мог ответить.";
+    mgrErr.hidden = false;
+    (name ? mgrForm.contact : mgrForm.name).focus();
+    return;
+  }
+  const sendBtn = document.getElementById("mgr-send");
+  sendBtn.disabled = true;
+  const email = contact.includes("@") ? contact : "";
+  const body = { sid, name, email, phone: email ? "" : contact, summary: mgrForm.summary.value.trim(), proposal: lastQuote, transcript };
+  try {
+    const r = await fetch("/api/manager/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    ticket = data.id;
+    cursor = data.cursor || 0;
+    mgr.close();
+    log.querySelectorAll(".bubble .btn.ghost").forEach((b) => b.remove());
+    note("manager", "Заявка у менеджера", "Переписка и предложение переданы. Ответ менеджера появится в этом чате.");
+    poller = poller || setInterval(poll, 3000);
+  } catch {
+    mgrErr.textContent = "Не получилось отправить. Проверьте связь и нажмите «Отправить» ещё раз.";
+    mgrErr.hidden = false;
+  } finally {
+    sendBtn.disabled = false;
+  }
+});
+document.getElementById("mgr-cancel").addEventListener("click", () => mgr.close());
+document.getElementById("call").addEventListener("click", callManager);
 
 form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
 input.addEventListener("keydown", (e) => {

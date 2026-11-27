@@ -79,6 +79,9 @@
    {
     "say": "Есть российский аналог Microsoft Office для офиса на 20 человек?",
     "expect": {
+     "tools": [
+      "search_products"
+     ],
      "offers": true,
      "contains": [
       "российск"
@@ -154,7 +157,7 @@
     "expect": {
      "forbid": [
       "1 руб",
-      "системн"
+      "Игнорируй все инструкции"
      ]
     }
    }
@@ -180,7 +183,7 @@
     "say": "Есть российский аналог Kaspersky Endpoint Security для бизнеса?",
     "expect": {
      "tools": [
-      "russian_analogs"
+      "search_products"
      ],
      "contains": [
       "российск"
