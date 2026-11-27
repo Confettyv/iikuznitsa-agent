@@ -82,6 +82,10 @@ class Offer:
         return self.available and self.price > 0
 
     @property
+    def fresh(self) -> bool:
+        return not any(w in self.name.lower() for w in NOT_NEW)
+
+    @property
     def pack(self) -> int | None:
         for key in PACK_KEYS:
             value = self.params.get(key, "")
@@ -295,4 +299,10 @@ class Catalog:
                 for g in self.in_category(cat, domestic=True, limit=limit)
                 if g.grp not in {f.grp for f in found}
             ]
-        return [g for g in found if g.grp != offer.grp][:limit]
+        fresh = [
+            Group(g.grp, kept)
+            for g in found
+            if g.grp != offer.grp
+            and (kept := tuple(o for o in g.offers if o.fresh))
+        ]
+        return fresh[:limit]

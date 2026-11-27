@@ -95,11 +95,12 @@ def analog_reply(group: Group) -> dict[str, Any]:
     found = catalog().analogs(offer)
     if not found:
         return {}
-    names = ", ".join(g.title for g in found)
+    title = " ".join(group.title.split())
+    names = ", ".join(" ".join(g.title.split()) for g in found)
     head = (
-        f"{group.title} уже российский продукт ({offer.domestic}). Ещё варианты: "
+        f"{title} уже российский продукт. Другие российские варианты: "
         if offer.domestic
-        else f"Российские аналоги {group.title}: "
+        else f"Российские аналоги {title}: "
     )
     return {
         "text": head + names + ". Подобрать редакцию под ваше число пользователей?",

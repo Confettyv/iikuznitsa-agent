@@ -127,7 +127,8 @@ button { font: inherit; cursor: pointer; }
   color: var(--accent);
   text-align: left;
 }
-.chip:hover { background: var(--accent-soft); }
+.chip:hover:not(:disabled) { background: var(--accent-soft); }
+.chip:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
 .kp {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -197,8 +198,8 @@ textarea {
 <body>
 <header>
   <div class="wrap">
-    <h1>Подбор программ и лицензий</h1>
-    <p>Цены, редакции и наличие берутся из каталога магазина. Скидки и тендеры передаю менеджеру.</p>
+    <h1>Подбор программ и лицензий Softline</h1>
+    <p>Цены, редакции и наличие берутся из каталога store.softline.ru. Скидки и тендеры обсуждает менеджер магазина.</p>
     <ul class="task" id="task" aria-label="Что уже сделано по задаче"></ul>
   </div>
 </header>
@@ -221,17 +222,13 @@ const form = document.getElementById("form");
 const input = document.getElementById("text");
 const send = document.getElementById("send");
 const rub = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+const kop = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EXAMPLES = [
   "Не знаю, что нужно: хотим защитить почту и файлы на 50 сотрудников",
   "Сколько стоит Windows 11 Pro?",
-  "Есть российский аналог Kaspersky Endpoint Security?",
+  "Есть ли российский аналог Microsoft Office?",
 ];
-let sid;
-try { sid = sessionStorage.getItem("sid"); } catch {}
-if (!sid) {
-  sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
-  try { sessionStorage.setItem("sid", sid); } catch {}
-}
+const sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
 let busy = false;
 
 function el(tag, attrs = {}, ...kids) {
@@ -244,7 +241,7 @@ function el(tag, attrs = {}, ...kids) {
   for (const kid of kids) if (kid != null) node.append(kid);
   return node;
 }
-const money = (n) => rub.format(n) + " ₽";
+const money = (n) => (n % 1 ? kop : rub).format(n) + " ₽";
 const scroll = () => main.scrollTo({ top: main.scrollHeight });
 
 function plural(n, one, few, many) {
@@ -271,19 +268,20 @@ function card(o) {
 }
 
 function kp(q, wrap) {
-  const vat = q.vat == null ? "без НДС" : money(q.vat);
+  const vat = q.vat != null ? money(q.vat) : q.vat_rate === 0 ? "без НДС" : "уточнит менеджер";
+  const qty = q.need && q.need !== q.qty ? q.qty + " (на " + q.need + ")" : String(q.qty);
   return el("section", { class: "kp", "aria-label": "Черновик коммерческого предложения" },
     el("h3", {}, "Черновик коммерческого предложения"),
-    el("p", { class: "note" }, "Проверяет и отправляет менеджер. Цена с учётом всех налогов."),
+    el("p", { class: "note" }, "Сохраните в PDF и отправьте менеджеру магазина: он проверит наличие и выставит счёт. Цены с учётом налогов."),
     el("div", { class: "table-scroll" }, el("table", {},
       el("thead", {}, el("tr", {}, el("th", {}, "Артикул"), el("th", {}, "Наименование"), el("th", { class: "n" }, "Кол-во"), el("th", { class: "n" }, "Цена"), el("th", { class: "n" }, "Сумма"), el("th", { class: "n" }, "В т. ч. НДС"))),
       el("tbody", {},
-        el("tr", {}, el("td", {}, String(q.sku)), el("td", {}, q.name), el("td", { class: "n" }, String(q.qty)), el("td", { class: "n" }, money(q.price)), el("td", { class: "n" }, money(q.total)), el("td", { class: "n" }, vat)),
+        el("tr", {}, el("td", {}, String(q.sku)), el("td", {}, q.name), el("td", { class: "n" }, qty), el("td", { class: "n" }, money(q.price)), el("td", { class: "n" }, money(q.total)), el("td", { class: "n" }, vat)),
         el("tr", {}, el("td", {}), el("td", {}, el("strong", {}, "Итого")), el("td", {}), el("td", {}), el("td", { class: "n" }, el("strong", {}, money(q.total))), el("td", { class: "n" }, vat)),
       ),
     )),
     el("ul", {},
-      el("li", {}, el("strong", {}, "Итого: " + money(q.total)), q.vat == null ? ", " + q.vat_note : ", в т. ч. НДС " + vat),
+      el("li", {}, el("strong", {}, "Итого: " + money(q.total)), ", " + q.vat_note + (q.vat != null ? ": " + vat : "")),
       el("li", {}, "Условия оплаты: " + q.payment),
       el("li", {}, "Срок поставки: " + q.delivery),
       el("li", {}, "Срок действия предложения: до " + q.valid_until),
@@ -307,7 +305,7 @@ function steps(data) {
   if (u.rub) parts.push(money(u.rub));
   return el("details", { class: "steps" },
     el("summary", {}, "Как искал: " + parts.join(" · ")),
-    list.length ? el("ol", {}, ...list.map((s) => el("li", {}, el("code", {}, s.tool + " " + JSON.stringify(s.args)), " — " + s.ms + " мс"))) : el("p", {}, "Ответ без поиска по каталогу."),
+    list.length ? el("ol", {}, ...list.map((s) => el("li", {}, el("code", {}, s.tool + " " + JSON.stringify(s.args)), " — " + s.ms + " мс"))) : el("p", {}, "Ответ по товарам, уже найденным в этом диалоге."),
   );
 }
 
@@ -356,9 +354,11 @@ async function ask(text) {
   const typing = el("div", { class: "typing" }, "Ищу в каталоге", el("span", {}, "."), el("span", {}, "."), el("span", {}, "."));
   log.append(typing);
   input.value = "";
+  input.style.height = "auto";
+  log.querySelectorAll(".chip").forEach((b) => { b.disabled = true; });
   scroll();
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, text }) });
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, text }), signal: AbortSignal.timeout(60000) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || r.status);
     typing.remove();
@@ -366,6 +366,8 @@ async function ask(text) {
     bot(data);
   } catch (e) {
     typing.remove();
+    const last = [...log.querySelectorAll(".msg.bot")].pop();
+    if (last) last.querySelectorAll(".chip").forEach((b) => { b.disabled = false; });
     input.value = text;
     log.append(el("div", { class: "msg bot" }, el("div", { class: "bubble error", role: "alert" }, "Не получилось ответить. Текст вернул в поле ввода, отправьте ещё раз.")));
     scroll();

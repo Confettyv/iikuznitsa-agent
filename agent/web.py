@@ -69,7 +69,12 @@ def quote(offer_id: int, need: int) -> dict[str, Any] | None:
         return None
     qty = offer.packs(need)
     total = round(offer.price * qty, 2)
-    vat = None if offer.registry else round(total * VAT / (100 + VAT), 2)
+    rate = 0 if offer.registry else None if offer.domestic else VAT
+    vat = round(total * rate / (100 + rate), 2) if rate else None
+    notes = {
+        0: "без НДС: ПО из реестра, пп. 26 п. 2 ст. 149 НК РФ",
+        None: "НДС 22% или без НДС, если ПО в реестре: уточнит менеджер",
+    }
     return {
         "sku": offer.id,
         "name": offer.name,
@@ -78,7 +83,8 @@ def quote(offer_id: int, need: int) -> dict[str, Any] | None:
         "price": offer.price,
         "total": total,
         "vat": vat,
-        "vat_note": f"НДС {VAT}%" if vat else "без НДС: ПО из реестра, пп. 26 п. 2 ст. 149 НК РФ",
+        "vat_rate": rate,
+        "vat_note": notes.get(rate, f"в т. ч. НДС {VAT}%"),
         "payment": "предоплата",
         "delivery": "электронная поставка, срок указан на карточке товара",
         "valid_until": (date.today() + timedelta(days=14)).strftime("%d.%m.%Y"),
@@ -88,11 +94,12 @@ def quote(offer_id: int, need: int) -> dict[str, Any] | None:
 def track(
     task: dict[str, Any], res: dict[str, Any], offers: list[Offer], kp: Any
 ) -> dict[str, Any]:
-    asked = any("?" in m["text"] for m in res["messages"])
-    task["questions"] += bool(asked and not offers and not task["variants"])
+    asked = sum(m["text"].count("?") for m in res["messages"])
+    task["questions"] += asked if not offers and not task["variants"] else 0
     task["variants"] = max(task["variants"], len(offers))
     task["budget"] |= any("budget" in s["args"] for s in res.get("steps", []))
-    task["analog"] |= any(o.domestic for o in offers)
+    looked = any(s["tool"] == "russian_analogs" for s in res.get("steps", []))
+    task["analog"] |= looked and any(o.domestic for o in offers)
     task["quote"] |= kp is not None
     return task
 
