@@ -34,7 +34,7 @@ class Settings:
     price_in_rub_1m: float = 0.0
     price_out_rub_1m: float = 0.0
     usage_db: str = "data/usage.sqlite3"
-    token_cap: int = 50_000  # на один ключ бюджета (заказ, чат, пользователь)
+    token_cap: int = 200_000  # на один ключ бюджета (заказ, чат, пользователь)
     context_token_cap: int = 12_000
     tool_output_cap: int = 8_000
     call_timeout: float = 60.0
