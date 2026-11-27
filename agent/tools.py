@@ -154,10 +154,14 @@ def _analogs(ctx: Ctx, args: dict[str, Any]) -> Any:
 
 def _info(ctx: Ctx, args: dict[str, Any]) -> Any:
     stems = {w[:4] for w in re.findall(r"\w+", args["topic"].lower()) if len(w) > 3}
-    found = {k: v for k, v in INFO["topics"].items() if stems & {w[:4] for w in k.split()}}
+    found = {
+        k: {"text": v["text"], "url": v["url"]}
+        for k, v in INFO["topics"].items()
+        if stems & {w[:4] for w in k.split()}
+    }
     if not found:
         raise ToolError("нет такой темы, темы: " + ", ".join(INFO["topics"]))
-    return {"source": INFO["source"], **found}
+    return found
 
 
 INT = {"type": "integer"}
@@ -209,9 +213,7 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "store_info",
-            "Правила магазина: оформление заказа, юрлицо счет документы, физлицо оплата, "
-            "доставка сроки, скидки, предзаказ, статус заказа, госзакупки тендер, "
-            "лицензирование консультация.",
+            "Правила магазина и справка личного кабинета, темы: " + ", ".join(INFO["topics"]),
             _params(("topic",), topic=QUERY),
             _info,
         ),

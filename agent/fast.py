@@ -3,7 +3,7 @@ import time
 from typing import Any
 
 from agent.catalog import NOT_NEW, STOP, Group, coverage
-from agent.tools import catalog
+from agent.tools import INFO, catalog
 
 POLITE = re.compile(
     r"^(?:(?:здравствуйте|добрый (?:день|вечер)|доброе утро|привет|подскажите|скажите|"
@@ -19,6 +19,8 @@ ANALOG = re.compile(
 )
 NAME_WORDS = 6
 CHOICES = 6
+HELP_WORDS = 16
+HELP = [(k, re.compile(v["ask"])) for k, v in INFO["topics"].items() if v["ask"]]
 
 
 def clean(text: str) -> str:
@@ -109,12 +111,26 @@ def analog_reply(group: Group) -> dict[str, Any]:
     }
 
 
+def help_reply(said: str) -> tuple[str, dict[str, Any]]:
+    if len(said.split()) > HELP_WORDS:
+        return "", {}
+    topic = next((k for k, ask in HELP if ask.search(said)), "")
+    if not topic:
+        return "", {}
+    info = INFO["topics"][topic]
+    text = f"{info['text']}\n\nСтатья: {info['title']} — {info['url']}"
+    return topic, {"text": text, "offers": [], "quick_replies": []}
+
+
 def answer(text: str) -> dict[str, Any] | None:
     started = time.perf_counter()
     said = clean(text)
     found: dict[str, Any] = {}
     tool = query = ""
-    if m := ANALOG.match(said):
+    topic, found = help_reply(said)
+    if found:
+        tool, query = "store_info", topic
+    elif m := ANALOG.match(said):
         tool, query = "russian_analogs", m["name"]
         groups = exact_groups(m["name"], priced=False)
         found = analog_reply(groups[0]) if groups else {}

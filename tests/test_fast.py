@@ -38,3 +38,30 @@ def test_variants_plural() -> None:
         "21 вариант",
         "81 вариант",
     ]
+
+
+@pytest.mark.parametrize(
+    ("text", "topic"),
+    [
+        ("Где взять ключ после оплаты?", "ключи дистрибутивы"),
+        ("Как получить закрывающие документы?", "закрывающие документы акт упд"),
+        ("Нужен УПД по заказу", "закрывающие документы акт упд"),
+        ("Хочу отменить заказ", "отмена заказа"),
+        ("Забыл пароль от кабинета", "пароль вход кабинет"),
+        ("Как продлить лицензию?", "продление лицензии"),
+        ("Можно подключить ЭДО?", "эдо электронный документооборот"),
+    ],
+)
+def test_help_questions_are_answered_by_code_with_article(text: str, topic: str) -> None:
+    res = fast.answer(text)
+    assert res and res["steps"][0]["args"]["query"] == topic
+    assert "https://docs.softline.com/ru-ru/lk/" in res["messages"][0]["text"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Сколько стоит Kaspersky Password Manager", "Нужен менеджер паролей", "Выставите счёт на ООО"],
+)
+def test_product_and_invoice_questions_skip_help(text: str) -> None:
+    res = fast.answer(text)
+    assert not res or res["steps"][0]["tool"] != "store_info"
