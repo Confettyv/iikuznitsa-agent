@@ -11,7 +11,8 @@
       "caption": "Сценарий Б из задания: клиент знает только задачу. Пока модель думает, она ищет по разделам каталога",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Не знаю, что нужно, но хотим защитить почту и файлы на 50 сотрудников",
-      "hold": 400
+      "hold": 400,
+      "into": "#text"
     },
     {
       "eval": "document.getElementById('form').requestSubmit()",
@@ -26,7 +27,8 @@
       "caption": "Клиент отвечает своими словами. Консультант подбирает в разделах каталога и пересчитывает лицензии пакетами",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Windows, свой сервер в офисе, бюджет до 300 тысяч, лицензия на год",
-      "hold": 400
+      "hold": 400,
+      "into": "#text"
     },
     {
       "eval": "document.getElementById('form').requestSubmit()",
@@ -41,7 +43,8 @@
       "caption": "Вопрос о российском аналоге: поиск по разделам импортозамещения и отметке «российский производитель»",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "А есть ли российский аналог?",
-      "hold": 400
+      "hold": 400,
+      "into": "#text"
     },
     {
       "eval": "document.getElementById('form').requestSubmit()",
@@ -56,7 +59,8 @@
       "caption": "Клиент выбирает вариант. Цену и сумму в КП считает код, а не модель",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Да, берём первый вариант на 50 пользователей, нужно КП",
-      "hold": 400
+      "hold": 400,
+      "into": "#text"
     },
     {
       "eval": "document.getElementById('form').requestSubmit()",
@@ -71,7 +75,8 @@
       "caption": "Скидки и счёт с реквизитами не обещает сам, а передаёт менеджеру магазина",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Можно скидку 15% и счёт на организацию?",
-      "hold": 400
+      "hold": 400,
+      "into": "#text"
     },
     {
       "eval": "document.getElementById('form').requestSubmit()",
@@ -122,7 +127,8 @@
       "caption": "Сценарий А: клиент знает товар",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Сколько стоит Windows 11 Pro?",
-      "hold": 400
+      "hold": 400,
+      "into": "#text"
     },
     {
       "eval": "document.getElementById('form').requestSubmit()",
@@ -138,7 +144,8 @@
       "caption": "Вопрос о заказе и личном кабинете",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Где взять ключ после оплаты?",
-      "hold": 400
+      "hold": 400,
+      "into": "#text"
     },
     {
       "eval": "document.getElementById('form').requestSubmit()",
