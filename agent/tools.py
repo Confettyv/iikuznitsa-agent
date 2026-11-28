@@ -79,7 +79,7 @@ def _variants(ctx: Ctx, args: dict[str, Any]) -> Any:
     group = catalog().group(args["group"])
     if not group.offers:
         raise ToolError("нет такой группы")
-    chosen = dict(args.get("chosen") or {})
+    chosen = {k: str(v) for k, v in (args.get("chosen") or {}).items()}
     axes = group.axes()
     for key, requested in list(chosen.items()):
         values = axes.get(key, [])

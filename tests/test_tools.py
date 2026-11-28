@@ -34,6 +34,12 @@ def test_variants_translate_new_license_and_years_to_catalog_values() -> None:
     assert '"variants_left": 1' in out
 
 
+def test_variants_accept_numbers_from_model() -> None:
+    args = {"group": 100, "chosen": {"Тип лицензии": "Новая лицензия", "К-во пользователей до": 50}}
+    out = call(Ctx(0, {}), "product_variants", json.dumps(args, ensure_ascii=False), cap=4000)
+    assert '"error"' not in out and '"variants_left"' in out
+
+
 def test_store_info_gives_article_link() -> None:
     out = call(Ctx(0, {}), "store_info", '{"topic": "ключи дистрибутивы"}', cap=4000)
     assert "docs.softline.com/ru-ru/lk/fulfillment" in out
