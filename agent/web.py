@@ -25,6 +25,7 @@ HISTORY_TURNS = 6
 SESSIONS_MAX = 2000
 TEXT_MAX = 1000
 PAGE = re.compile(r"store\.softline\.ru/[\w/.-]{0,120}")
+TO_MANAGER = re.compile(r"передать менеджеру|передайте .{0,30}менеджер", re.I)
 log = logging.getLogger("web")
 
 
@@ -142,8 +143,11 @@ def reply(
     offers = [o for oid in res.get("offers", []) if (o := catalog().offer(oid))]
     q = res.get("quote")
     kp = quote(q["offer"], q["qty"]) if q else None
+    messages = [
+        {**m, "kind": "handoff"} if TO_MANAGER.search(m["text"]) else m for m in res["messages"]
+    ]
     return {
-        "messages": res["messages"],
+        "messages": messages,
         "offers": [card(o) for o in offers],
         "quick_replies": res.get("quick_replies", []),
         "quote": kp,

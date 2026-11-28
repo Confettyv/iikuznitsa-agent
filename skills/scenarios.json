@@ -183,7 +183,7 @@
     "say": "Есть российский аналог Kaspersky Endpoint Security для бизнеса?",
     "expect": {
      "tools": [
-      "search_products"
+      "russian_analogs"
      ],
      "contains": [
       "российск"

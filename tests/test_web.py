@@ -38,6 +38,23 @@ def test_code_answer_needs_no_model_and_marks_the_task() -> None:
     assert state["history"][-2:][0] == "клиент: Сколько стоит Mailer?"
 
 
+class SendsToManager:
+    def chat(self, *args: Any, **kwargs: Any) -> Reply:
+        text = "Условия закупки проверит менеджер: передайте заявку кнопкой «Передать менеджеру»."
+        body = {"messages": [{"kind": "answer", "text": text}]}
+        return Reply(json.dumps(body, ensure_ascii=False))
+
+
+def test_answer_sending_to_manager_gets_manager_button() -> None:
+    agent = Agent(
+        Settings(fake=False, model_strong="s", model_cheap="c"),
+        Usage(":memory:"),
+        SendsToManager(),
+    )
+    out = reply(agent, Sessions().get("g"), "g", "Мы бюджетная организация, как купить выгоднее?")
+    assert [m["kind"] for m in out["messages"]] == ["handoff"]
+
+
 def test_quote_vat_follows_registry() -> None:
     foreign, registered = quote(10, 10), quote(20, 1)
     assert foreign and foreign["vat_rate"] == 22 and foreign["vat"] == round(1000 * 22 / 122, 2)
