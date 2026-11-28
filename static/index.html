@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{const m=localStorage.getItem("paira-theme")||"system";document.documentElement.dataset.theme=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m}catch{}</script>
 <title>Подбор ПО за минуту</title>
 <meta name="description" content="Помощник магазина ПО: находит продукт и редакцию, подбирает варианты под задачу, подсказывает российский аналог и готовит черновик КП. Цены только из каталога.">
 <meta property="og:title" content="Подбор ПО за минуту">
@@ -65,7 +66,9 @@ button { font: inherit; letter-spacing: inherit; cursor: pointer; touch-action: 
   padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
   background: var(--side-bg);
   box-shadow: 1px 0 0 var(--line);
-  overflow-y: auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   transform: translateX(-100%);
   visibility: hidden;
 }
@@ -81,29 +84,42 @@ button { font: inherit; letter-spacing: inherit; cursor: pointer; touch-action: 
   background: var(--accent-soft);
   color: var(--text);
   font-weight: 500;
+  font-size: 13px;
 }
-.side h2 { margin: 0 0 6px; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.side h2 { margin: 0 0 6px; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .task { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: step; }
-.task li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 8px 6px; border-radius: var(--radius-s); counter-increment: step; }
+.task li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; padding: 5px 6px; border-radius: var(--radius-s); counter-increment: step; }
 .task li::before {
   content: counter(step);
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: 1.5px solid var(--line);
   background: var(--surface);
   display: grid;
   place-items: center;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--muted);
 }
 .task li.done::before { content: ""; border-color: var(--ok); background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .task li.done { background: var(--ok-soft); }
-.task b { display: block; font-size: 15px; font-weight: 500; line-height: 1.35; }
-.task small { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; }
+.task b { display: block; font-size: 13px; font-weight: 500; line-height: 1.3; }
+.task small { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; }
 .side-foot { margin-top: auto; display: grid; gap: 10px; font-size: 13px; color: var(--muted); }
 .side-foot p { margin: 0; padding: 0 6px; }
+.side-foot p:last-child { font-size: 11px; line-height: 1.4; }
+.side-actions { display: flex; gap: 8px; align-items: center; }
+.side-actions #call { flex: 1; }
+.settings-open { flex: none; width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
+.settings-dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: var(--float); }
+.settings-dialog::backdrop { background: rgb(0 0 0 / 42%); backdrop-filter: blur(3px); }
+.settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.settings-head h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.settings-close { width: 38px; min-height: 38px; padding: 0; }
+.settings-options { display: grid; gap: 10px; }
+.settings-options button { width: 100%; text-align: left; }
+.continue-dialog textarea { min-height: 180px; resize: vertical; line-height: 1.45; }
 .bubble a { color: var(--brand); overflow-wrap: anywhere; }
 .req { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); color: var(--text); font-weight: 600; }
 .req::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
@@ -160,6 +176,7 @@ main { flex: 1; overflow-y: auto; }
 .msg.bot > * { grid-column: 2; }
 .msg.bot > .sign { grid-column: 1; grid-row: 1; }
 .sign { width: 32px; height: 32px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; }
+.sign.manager-sign { background: var(--ok-soft); color: var(--ok); }
 .bubble { white-space: pre-wrap; max-width: 65ch; padding-top: 4px; }
 .bubble.handoff, .bubble.manager, .bubble.error { padding: 12px 16px; border-radius: var(--radius); }
 .bubble.handoff { background: var(--warn-soft); }
@@ -169,6 +186,8 @@ main { flex: 1; overflow-y: auto; }
 .bubble.error { background: var(--warn-soft); color: var(--warn); }
 .bubble .btn { display: block; margin-top: 10px; }
 .btn.ghost { background: var(--surface); color: var(--text); box-shadow: var(--shadow); flex: none; }
+.btn.send-manager { background: #15803d; color: #fff; box-shadow: var(--shadow); }
+.btn.send-manager:hover { background: #166534; opacity: 1; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 dialog { border: 0; border-radius: 20px; background: var(--surface); color: var(--text); padding: 22px; width: min(440px, calc(100vw - 32px)); box-shadow: var(--float); }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
@@ -198,6 +217,8 @@ dialog .actions { margin-top: 18px; justify-content: flex-end; }
 .card dt { color: var(--muted); }
 .card dd { margin: 0; min-width: 0; }
 .card a { color: var(--brand); font-size: 14px; font-weight: 500; margin-top: auto; padding: 12px 0 4px; text-underline-offset: 3px; }
+.card .choose-offer { margin-top: 4px; }
+.card .chosen-offer { margin-top: 4px; color: var(--ok); font-size: 13px; font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   min-height: 40px;
@@ -254,7 +275,43 @@ details.steps code { font-size: 12px; overflow-wrap: anywhere; }
 .send[disabled] { opacity: .5; cursor: progress; }
 .hint { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.history-section { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.history-list { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.history-row { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 4px; border-radius: var(--radius-s); }
+.history-row { transition: background-color .16s ease; }
+.history-row:hover { background: var(--soft); }
+.history-row.active { background: var(--accent-soft); }
+.history-open { flex: 1; min-width: 0; max-width: 100%; overflow: hidden; padding: 8px 10px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text); text-align: left; font-size: 13px; line-height: 1.3; transition: color .16s ease; }
+.history-open:hover { color: var(--brand); }
+.history-open strong,.history-open small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-open strong { font-size: 12px; font-weight: 500; }
+.history-open small { color: var(--muted); font-size: 10px; }
+.history-delete { flex: none; width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); }
+.history-delete { transition: background-color .16s ease, color .16s ease; }
+.history-delete:hover { background: var(--accent-soft); color: var(--text); }
+.history-empty { margin: 0; padding: 2px 6px; color: var(--muted); font-size: 12px; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #090b10;
+    --soft: #1b2029;
+    --side-bg: #11141b;
+    --surface: #141821;
+    --text: #f5f7fb;
+    --muted: #a0a8b6;
+    --line: rgba(255, 255, 255, .12);
+    --accent: #5b8cff;
+    --accent-ink: #fff;
+    --accent-soft: #252a34;
+    --brand: #8aadff;
+    --brand-soft: rgba(91, 140, 255, .16);
+    --ok: #68d391;
+    --ok-soft: rgba(49, 130, 80, .2);
+    --warn: #f6ad55;
+    --warn-soft: rgba(160, 88, 20, .2);
+    --shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 1px 2px rgba(0, 0, 0, .2), 0 4px 16px rgba(0, 0, 0, .2);
+    --float: 0 0 0 1px rgba(255, 255, 255, .07), 0 12px 32px rgba(0, 0, 0, .35);
+}
 @media print {
   body { padding: 0; }
   body.print-kp > *:not(main), body.print-kp #log > *:not(.printing), body.print-kp .msg.bot.printing > *:not(.kp), body.print-kp .kp .btn { display: none !important; }
@@ -274,12 +331,19 @@ details.steps code { font-size: 12px; overflow-wrap: anywhere; }
     <h2>Ход подбора</h2>
     <ol class="task" id="task"></ol>
   </section>
+  <section class="history-section" aria-label="История диалогов">
+    <h2>История диалогов</h2>
+    <ol class="history-list" id="conversation-list"></ol>
+    <p class="history-empty" id="conversation-empty">Пока нет диалогов</p>
+  </section>
   <div class="side-foot">
     <p class="req" id="req" role="status" hidden></p>
-    <button class="btn ghost" id="call" type="button">Позвать менеджера</button>
+    <div class="side-actions"><button class="btn ghost" id="call" type="button">Позвать менеджера</button><button class="btn ghost settings-open" id="settings-open" type="button" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/><circle cx="12" cy="12" r="8"/></svg></button></div>
     <p>Цены, редакции и наличие берутся из каталога store.softline.ru. Скидки и тендеры обсуждает менеджер магазина.</p>
   </div>
 </aside>
+<dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title"><div class="settings-head"><h2 id="settings-title">Settings</h2><button class="btn ghost settings-close" id="settings-close" type="button" aria-label="Close">×</button></div><div class="settings-options"><button class="btn ghost" id="theme-toggle" type="button" aria-label="Theme: system">◐ <span id="theme-label">System</span></button><button class="btn ghost" id="language-toggle" type="button" aria-label="Change language">English</button></div></dialog>
+<dialog class="continue-dialog" id="continue-dialog" aria-labelledby="continue-title"><h2 id="continue-title">Continue in a new chat</h2><p id="continue-description">Review or edit the context to carry over. The last unanswered message will be retried in a fresh chat.</p><label id="continue-label" for="continue-context">Context to carry over</label><textarea id="continue-context" maxlength="5000"></textarea><div class="actions"><button class="btn ghost" id="continue-cancel" type="button">Cancel</button><button class="btn" id="continue-confirm" type="button">Continue</button></div></dialog>
 <div class="shade" id="shade" hidden></div>
 <header>
   <div class="wrap">
@@ -331,6 +395,78 @@ const main = document.getElementById("main");
 const form = document.getElementById("form");
 const input = document.getElementById("text");
 const send = document.getElementById("send");
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+let themeMode = localStorage.getItem("paira-theme") || "system";
+let language = localStorage.getItem("paira-language") === "en" ? "en" : "ru";
+function applyTheme() {
+  const resolved = themeMode === "system" ? (systemTheme.matches ? "dark" : "light") : themeMode;
+  document.documentElement.dataset.theme = resolved;
+  localStorage.setItem("paira-theme", themeMode);
+  const modes = language === "ru" ? {system:"\u0421\u0438\u0441\u0442\u0435\u043c\u0430",light:"\u0421\u0432\u0435\u0442\u043b\u0430\u044f",dark:"\u0422\u0451\u043c\u043d\u0430\u044f"} : {system:"System",light:"Light",dark:"Dark"};
+  const next = themeMode === "system" ? "light" : themeMode === "light" ? "dark" : "system";
+  const label = document.getElementById("theme-label");
+  const button = document.getElementById("theme-toggle");
+  if (label) label.textContent = modes[themeMode];
+  if (button) { button.title = (language === "ru" ? "\u0422\u0435\u043c\u0430: " : "Theme: ") + modes[themeMode] + (language === "ru" ? ". \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c." : ". Click to change."); button.setAttribute("aria-label", button.title); button.setAttribute("aria-pressed", String(resolved === "dark")); }
+}
+function applyLanguage() {
+  const ru = language === "ru";
+  document.documentElement.lang = language;
+  const set = (selector, value) => { const node = document.querySelector(selector); if (node) node.textContent = value; };
+  set(".side .brand small", ru ? "Подбор программ и лицензий" : "Software and license finder");
+  const restart = document.getElementById("restart");
+  if (restart) restart.lastChild.textContent = ru ? "Новый подбор" : "New search";
+  const headings = document.querySelectorAll(".side section h2");
+  if (headings[0]) headings[0].textContent = ru ? "Ход подбора" : "Search progress";
+  if (headings[1]) headings[1].textContent = ru ? "История диалогов" : "Conversation history";
+  set("#conversation-empty", ru ? "Пока нет диалогов" : "No conversations yet");
+  set("#call", ru ? "Позвать менеджера" : "Contact a manager");
+  set("#call-top", ru ? "Менеджер" : "Manager");
+  set(".hint", ru ? "Цены только из каталога. КП можно сохранить в PDF или передать менеджеру." : "Prices come from the catalog. Save a quote as PDF or share it with a manager.");
+  set(".sr[for='text']", ru ? "Сообщение" : "Message");
+  input.placeholder = ru ? "Задача или название программы" : "Describe your need or name a product";
+  document.getElementById("send").setAttribute("aria-label", ru ? "Отправить" : "Send");
+  set("#mgr-title", ru ? "Передать менеджеру" : "Contact a manager");
+  const copy = document.querySelector("#mgr form > p");
+  if (copy) copy.textContent = ru ? "Менеджер магазина получит переписку и выбранное предложение, ответит здесь или свяжется с вами." : "A store manager will receive the conversation and selected offer, then reply here or contact you.";
+  const labels = document.querySelectorAll("#mgr label");
+  if (labels[0]) labels[0].textContent = ru ? "Как к вам обращаться" : "Your name";
+  if (labels[1]) labels[1].textContent = ru ? "Почта или телефон" : "Email or phone";
+  if (labels[2]) labels[2].textContent = ru ? "Что нужно (необязательно)" : "What do you need? (optional)";
+  set("#mgr-cancel", ru ? "Отмена" : "Cancel");
+  set("#mgr-send", ru ? "Отправить" : "Send");
+  set("#settings-title", ru ? "Настройки" : "Settings");
+  set("#continue-title", ru ? "Продолжить в новом чате" : "Continue in a new chat");
+  set("#continue-description", ru ? "Проверьте текстовый контекст. Карточки товаров, кнопки выбора, КП и PDF из старого чата не переносятся. Последнее сообщение без ответа будет отправлено заново в новом чате." : "Review the text context. Product cards, selection buttons, quotes, and PDFs from the old chat do not carry over. The last unanswered message will be retried in a fresh chat.");
+  set("#continue-label", ru ? "Контекст для переноса" : "Context to carry over");
+  set("#continue-cancel", ru ? "Отмена" : "Cancel");
+  set("#continue-confirm", ru ? "Продолжить" : "Continue");
+  const settingsOpen = document.getElementById("settings-open");
+  if (settingsOpen) { settingsOpen.title = ru ? "Настройки" : "Settings"; settingsOpen.setAttribute("aria-label", settingsOpen.title); }
+  const settingsClose = document.getElementById("settings-close");
+  if (settingsClose) settingsClose.setAttribute("aria-label", ru ? "Закрыть" : "Close");
+  document.getElementById("language-toggle").textContent = ru ? "English" : "Русский";
+  applyTheme();
+}
+systemTheme.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
+document.getElementById("theme-toggle").addEventListener("click", () => { themeMode = themeMode === "system" ? "light" : themeMode === "light" ? "dark" : "system"; applyTheme(); });
+const settingsDialog = document.getElementById("settings-dialog");
+document.getElementById("settings-open").addEventListener("click", () => settingsDialog.showModal());
+document.getElementById("settings-close").addEventListener("click", () => settingsDialog.close());
+settingsDialog.addEventListener("click", (event) => { if (event.target === settingsDialog) settingsDialog.close(); });
+const continueDialog = document.getElementById("continue-dialog");
+document.getElementById("continue-cancel").addEventListener("click", () => continueDialog.close());
+continueDialog.addEventListener("click", (event) => { if (event.target === continueDialog) continueDialog.close(); });
+document.getElementById("continue-confirm").addEventListener("click", () => {
+  const context = document.getElementById("continue-context").value.trim();
+  const prompt = [...transcript].reverse().find((message) => message.role === "user")?.text || "";
+  continueDialog.close();
+  startConversation();
+  pendingContext = context;
+  if (prompt) void ask(prompt);
+});
+document.getElementById("language-toggle").addEventListener("click", () => { language = language === "ru" ? "en" : "ru"; localStorage.setItem("paira-language", language); applyLanguage(); renderRequestStatus(currentConversation.status); });
+applyLanguage();
 const rub = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 const kop = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EXAMPLES = [
@@ -339,10 +475,24 @@ const EXAMPLES = [
   ["Нужна замена", "Есть ли российский аналог Microsoft Office?"],
   ["Вопрос о заказе", "Где взять ключ после оплаты?"],
 ];
-const sid = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+const CONVERSATION_STORAGE = "paira-conversation-history-v1";
+const conversationId = () => crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+function readConversations() {
+  try {
+    const value = JSON.parse(localStorage.getItem(CONVERSATION_STORAGE) || "[]");
+    return Array.isArray(value) ? value.filter((item) => item && item.sid && Array.isArray(item.events)) : [];
+  } catch { return []; }
+}
+function emptyConversation() {
+  const id = conversationId();
+  return { id, sid: id, title: "", updatedAt: new Date().toISOString(), events: [], task: { questions: 0, variants: 0, budget: false, analog: false, quote: false }, status: "open" };
+}
+let conversations = readConversations();
+let currentConversation = emptyConversation();
+let sid = currentConversation.sid;
 let busy = false;
-const transcript = [];
-let lastQuote = null, ticket = null, cursor = 0, poller = null;
+let transcript = [], pendingContext = "";
+let lastQuote = null, lastSelectedOffer = null, ticket = null, cursor = 0, poller = null;
 
 function el(tag, attrs = {}, ...kids) {
   const node = document.createElement(tag);
@@ -356,6 +506,43 @@ function el(tag, attrs = {}, ...kids) {
 }
 const money = (n) => (n % 1 ? kop : rub).format(n) + " ₽";
 const scroll = () => main.scrollTo({ top: main.scrollHeight });
+function persistConversation() {
+  if (!currentConversation.events.length) return;
+  currentConversation.updatedAt = new Date().toISOString();
+  conversations = [currentConversation, ...conversations.filter((item) => item.id !== currentConversation.id)]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 20);
+  try { localStorage.setItem(CONVERSATION_STORAGE, JSON.stringify(conversations)); } catch {}
+  renderConversationList();
+}
+function recordEvent(event) {
+  currentConversation.events.push(event);
+  if (currentConversation.events.length > 80) currentConversation.events.splice(0, currentConversation.events.length - 80);
+  if (!currentConversation.title && event.type === "user") currentConversation.title = event.text.slice(0, 72);
+  persistConversation();
+}
+function renderConversationList() {
+  const list = document.getElementById("conversation-list");
+  const empty = document.getElementById("conversation-empty");
+  if (!list || !empty) return;
+  list.replaceChildren();
+  empty.hidden = conversations.length > 0;
+  for (const conversation of [...conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))) {
+    const row = el("li", { class: "history-row" + (conversation.id === currentConversation.id ? " active" : "") });
+    const open = el("button", { type: "button", class: "history-open", "aria-current": conversation.id === currentConversation.id ? "true" : "false", onclick: () => openConversation(conversation.id) },
+      el("strong", {}, conversation.title || "Новый диалог"),
+      el("small", {}, new Date(conversation.updatedAt).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })));
+    const remove = el("button", { type: "button", class: "history-delete", title: "Удалить диалог", "aria-label": "Удалить диалог: " + (conversation.title || "Новый диалог"), onclick: (event) => {
+      event.stopPropagation();
+      if (busy) return;
+      conversations = conversations.filter((item) => item.id !== conversation.id);
+      try { localStorage.setItem(CONVERSATION_STORAGE, JSON.stringify(conversations)); } catch {}
+      if (currentConversation.id === conversation.id) startConversation();
+      else renderConversationList();
+    } }, "×");
+    row.append(open, remove);
+    list.append(row);
+  }
+}
 
 function plural(n, one, few, many) {
   const m10 = n % 10, m100 = n % 100;
@@ -369,14 +556,26 @@ function chips(list) {
   return el("div", { class: "chips" }, ...list.map((t) => el("button", { type: "button", class: "chip", onclick: () => ask(t) }, t)));
 }
 
-function card(o) {
+function conversationQuantity() {
+  const quantity = /(?<!\d)(\d{1,5})\s*(?:users?|employees?|licenses?|staff|people|persons?|пользователь\w*|сотрудник\w*|лицензи\w*|уч[её]тн\w*|человек\w*|аккаунт\w*)/i;
+  for (const role of ["user", "assistant"]) {
+    for (const message of [...transcript].reverse().filter((item) => item.role === role)) {
+      const found = message.text.match(quantity);
+      if (found && Number(found[1]) > 0) return Number(found[1]);
+    }
+  }
+  return null;
+}
+
+function card(o, selected = false) {
   const params = Object.entries(o.params || {});
   return el("article", { class: "card" },
     el("h3", {}, o.name),
     o.domestic ? el("span", { class: "badge", title: o.domestic }, "Российское ПО · " + o.domestic) : null,
     o.price != null ? el("div", { class: "price" }, money(o.price)) : el("div", { class: "price ask" }, o.available ? "Цена по запросу у менеджера" : "Сейчас нет в наличии"),
     params.length ? el("dl", {}, ...params.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])) : null,
-    o.url ? el("a", { href: o.url, target: "_blank", rel: "noopener" }, "Карточка в магазине") : null,
+    o.url ? el("a", { href: o.url, target: "_blank", rel: "noopener" }, language === "ru" ? "Карточка в магазине" : "Store listing") : null,
+    selected ? el("div", { class: "chosen-offer", role: "status" }, language === "ru" ? "Выбрано" : "Selected") : el("button", { type: "button", class: "btn choose-offer", onclick: () => ask((language === "ru" ? "Выбираю: " : "I choose: ") + o.name, { id: o.id, quantity: conversationQuantity() }) }, language === "ru" ? "Выбрать этот вариант" : "Choose this option"),
   );
 }
 
@@ -406,7 +605,7 @@ function kp(q, wrap) {
       document.body.classList.remove("print-kp");
       wrap.classList.remove("printing");
     } }, "Сохранить в PDF"),
-    el("button", { type: "button", class: "btn ghost", onclick: callManager }, "Передать менеджеру")),
+    el("button", { type: "button", class: "btn send-manager", onclick: callManager }, "Передать менеджеру")),
   );
 }
 
@@ -424,6 +623,7 @@ function steps(data) {
 }
 
 const SIGN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>';
+const MANAGER_SIGN = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.3 3.4-5.5 7-5.5s6.3 2.2 7 5.5"/></svg>';
 function botMsg(...kids) {
   const wrap = el("div", { class: "msg bot" }, ...kids);
   const sign = el("span", { class: "sign", "aria-hidden": "true" });
@@ -431,7 +631,7 @@ function botMsg(...kids) {
   wrap.prepend(sign);
   return wrap;
 }
-function task(t) {
+function task(t, save = true) {
   const items = [
     ["Уточнить задачу", "Не больше 3 вопросов: " + t.questions + " из\u00a03", t.variants > 0 && t.questions <= 3],
     ["Два варианта", "Позиции из каталога с ценой", t.variants >= 2],
@@ -440,9 +640,11 @@ function task(t) {
     ["Черновик КП", "Артикул, сумма, НДС, сроки", t.quote],
   ];
   const done = items.filter((i) => i[2]).length;
+  currentConversation.task = { ...t };
   document.getElementById("progress").textContent = "Готово " + done + " из " + items.length;
   document.getElementById("task").replaceChildren(...items.map(([label, hint, ok]) =>
     el("li", { class: ok ? "done" : "" }, el("div", {}, el("b", {}, label), el("small", {}, hint), el("span", { class: "sr" }, ok ? ": готово" : ": ещё нет")))));
+  if (save) persistConversation();
 }
 
 const LINK = /(https:\/\/(?:docs|store)\.softline\.(?:com|ru)\/[^\s]*[^\s.,)])/;
@@ -450,28 +652,48 @@ function linked(text) {
   return text.split(LINK).map((part, i) => i % 2 ? el("a", { href: part, target: "_blank", rel: "noopener" }, part) : part);
 }
 
-function bot(data) {
+function bot(data, save = true) {
+  if (data.human && !(data.messages || []).length) return;
   const wrap = botMsg();
+  if (data.selected_offer) lastSelectedOffer = data.selected_offer;
   for (const m of data.messages || []) {
     const bubble = el("div", { class: "bubble" + (m.kind === "handoff" ? " handoff" : "") });
     if (m.kind === "handoff") bubble.append(el("strong", {}, "Нужен менеджер"));
     bubble.append(...linked(m.text));
-    if (m.kind === "handoff" && !ticket) bubble.append(el("button", { type: "button", class: "btn ghost", onclick: callManager }, "Передать менеджеру"));
+    if (m.kind === "handoff" && !ticket) bubble.append(el("button", { type: "button", class: "btn send-manager", onclick: callManager }, "Передать менеджеру"));
     wrap.append(bubble);
   }
-  if (data.offers && data.offers.length) wrap.append(el("div", { class: "cards" }, ...data.offers.map(card)));
+  if (data.error?.code === "budget") {
+    wrap.append(el("button", { type: "button", class: "btn ghost", onclick: openContinueDialog }, language === "ru" ? "Продолжить в новом чате" : "Continue in a new chat"));
+  }
+  if (data.offers && data.offers.length) wrap.append(el("div", { class: "cards" }, ...data.offers.map((offer) => card(offer, data.selected_offer?.id === offer.id))));
   if (data.quote) { lastQuote = data.quote; wrap.append(kp(data.quote, wrap)); }
   const said = (data.messages || []).map((m) => m.text).join("\n");
   if (said) transcript.push({ role: "assistant", text: said });
   const c = chips(data.quick_replies);
   if (c) wrap.append(c);
   if (data.usage) wrap.append(steps(data));
-  if (data.task) task(data.task);
+  if (data.task) task(data.task, save);
   log.append(wrap);
+  if (save) recordEvent({ type: "bot", data: {
+    messages: data.messages || [], offers: data.offers || [], selected_offer: data.selected_offer || null, quote: data.quote || null,
+    quick_replies: data.quick_replies || [], task: data.task || null,
+    steps: data.steps || [], usage: data.usage || {}, error: data.error || null,
+  } });
   scroll();
 }
 
-async function ask(text) {
+function openContinueDialog() {
+  const relevant = transcript.filter((message) => !message.text.includes("Лимит помощника на этот разговор закончился") && !message.text.includes("The assistant limit for this conversation has been reached"));
+  const context = relevant.slice(-12).map((message) => {
+    const speaker = message.role === "user" ? (language === "ru" ? "Клиент" : "Customer") : (language === "ru" ? "Помощник" : "Assistant");
+    return speaker + ": " + message.text;
+  }).join("\n\n");
+  document.getElementById("continue-context").value = context.slice(-5000);
+  continueDialog.showModal();
+}
+
+async function ask(text, selection = null) {
   text = text.trim();
   if (!text || busy) return;
   busy = true;
@@ -480,25 +702,32 @@ async function ask(text) {
   send.disabled = true;
   log.append(el("div", { class: "msg user" }, text));
   transcript.push({ role: "user", text });
-  const typing = botMsg(el("div", { class: "typing" }, "Ищу в каталоге", el("span", {}, "."), el("span", {}, "."), el("span", {}, ".")));
-  log.append(typing);
+  recordEvent({ type: "user", text });
+  const typing = shownStatus === "active" ? null : botMsg(el("div", { class: "typing" }, "Ищу в каталоге", el("span", {}, "."), el("span", {}, "."), el("span", {}, ".")));
+  if (typing) log.append(typing);
   input.value = "";
   input.style.height = "auto";
   log.querySelectorAll(".chip").forEach((b) => { b.disabled = true; });
   scroll();
   try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sid, text }), signal: AbortSignal.timeout(60000) });
+    const payload = { sid, text, language };
+    if (selection) payload.selection = selection;
+    if (pendingContext) payload.context = pendingContext;
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(60000) });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error || r.status);
-    typing.remove();
+    typing?.remove();
     if (data.error && !(data.messages || []).length) throw new Error(data.error.text);
+    pendingContext = "";
     bot(data);
   } catch (e) {
-    typing.remove();
+    typing?.remove();
     const last = [...log.querySelectorAll(".msg.bot")].pop();
     if (last) last.querySelectorAll(".chip").forEach((b) => { b.disabled = false; });
     input.value = text;
-    log.append(botMsg(el("div", { class: "bubble error", role: "alert" }, "Не получилось ответить. Текст вернул в поле ввода, отправьте ещё раз.")));
+    const errorText = "Не получилось ответить. Текст вернул в поле ввода, отправьте ещё раз.";
+    log.append(botMsg(el("div", { class: "bubble error", role: "alert" }, errorText)));
+    recordEvent({ type: "error", text: errorText });
     scroll();
   } finally {
     busy = false;
@@ -507,8 +736,15 @@ async function ask(text) {
   }
 }
 
-function note(kind, title, text) {
-  log.append(botMsg(el("div", { class: "bubble " + kind }, el("strong", {}, title), text)));
+function note(kind, title, text, save = true) {
+  const wrap = botMsg(el("div", { class: "bubble " + kind }, el("strong", {}, title), text));
+  if (kind === "manager") {
+    const sign = wrap.querySelector(".sign");
+    sign.classList.add("manager-sign");
+    sign.innerHTML = MANAGER_SIGN;
+  }
+  log.append(wrap);
+  if (save) recordEvent({ type: "note", kind, title, text });
   scroll();
 }
 
@@ -522,19 +758,27 @@ function callManager() {
   document.getElementById("mgr-name").focus();
 }
 
-const STATUS = { open: "Заявка у менеджера: ждёт ответа", active: "Менеджер в чате", closed: "Заявка закрыта" };
+const STATUS = { open: "Консультант отвечает", active: "Менеджер в чате", closed: "Заявка закрыта" };
 let shownStatus = "";
-function showStatus(status) {
-  if (!STATUS[status] || status === shownStatus) return;
-  shownStatus = status;
+function renderRequestStatus(status) {
   const req = document.getElementById("req");
-  req.hidden = false;
-  req.className = "req " + status;
-  req.textContent = STATUS[status];
-  if (status === "closed") {
+  const valid = Boolean(status && STATUS[status]);
+  req.hidden = !valid;
+  req.className = valid ? "req " + status : "req";
+  req.textContent = valid ? (status === "open" && language === "en" ? "Consultant is answering" : STATUS[status]) : "";
+}
+function showStatus(status) {
+  if (!STATUS[status]) return;
+  const changed = status !== shownStatus;
+  shownStatus = status;
+  currentConversation.status = status;
+  renderRequestStatus(status);
+  if (changed && status === "closed") {
     ticket = null;
+    currentConversation.ticketId = null;
     note("manager", "Заявка закрыта", "Менеджер завершил разговор. Консультант снова отвечает в этом чате.");
   }
+  persistConversation();
 }
 
 async function poll() {
@@ -544,7 +788,9 @@ async function poll() {
     const data = await r.json();
     for (const m of data.messages || []) note("manager", "Менеджер", m.text);
     cursor = data.cursor ?? cursor;
+    currentConversation.cursor = cursor;
     showStatus(data.status);
+    persistConversation();
   } catch {}
 }
 
@@ -561,13 +807,15 @@ mgrForm.addEventListener("submit", async (e) => {
   const sendBtn = document.getElementById("mgr-send");
   sendBtn.disabled = true;
   const email = contact.includes("@") ? contact : "";
-  const body = { sid, name, email, phone: email ? "" : contact, summary: mgrForm.summary.value.trim(), proposal: lastQuote, transcript };
+  const body = { sid, name, email, phone: email ? "" : contact, summary: mgrForm.summary.value.trim(), selected_offer: lastSelectedOffer, proposal: lastQuote, transcript };
   try {
     const r = await fetch("/api/manager/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     ticket = data.id;
     cursor = data.cursor || 0;
+    currentConversation.ticketId = ticket;
+    currentConversation.cursor = cursor;
     mgr.close();
     log.querySelectorAll(".bubble .btn.ghost").forEach((b) => b.remove());
     note("manager", "Заявка у менеджера", "Переписка и предложение переданы. Ответ менеджера появится в этом чате.");
@@ -598,15 +846,81 @@ function closeSide() { side.classList.remove("open"); shade.hidden = true; menu.
 menu.addEventListener("click", () => { side.classList.add("open"); shade.hidden = false; menu.setAttribute("aria-expanded", "true"); });
 shade.addEventListener("click", closeSide);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSide(); });
-document.getElementById("restart").addEventListener("click", () => location.reload());
+function showWelcome() {
+  log.append(el("section", { class: "hero", id: "hero" },
+    el("h1", {}, "Какую программу подобрать?"),
+    el("p", {}, "Найду нужную редакцию, подберу два варианта под задачу и бюджет, подскажу российский аналог и соберу черновик КП. Цены и наличие из каталога магазина."),
+    el("p", { class: "label" }, "Начните с примера"),
+    el("div", { class: "starts" }, ...EXAMPLES.map(([head, text]) => el("button", { type: "button", class: "start", onclick: () => ask(text) }, el("b", {}, head), el("span", {}, text)))),
+  ));
+}
+function startConversation() {
+  if (busy) return;
+  if (poller) clearInterval(poller);
+  poller = null;
+  currentConversation = emptyConversation();
+  sid = currentConversation.sid;
+  transcript = [];
+  pendingContext = "";
+  lastQuote = null;
+  lastSelectedOffer = null;
+  ticket = null;
+  cursor = 0;
+  shownStatus = "open";
+  renderRequestStatus("open");
+  log.replaceChildren();
+  input.value = "";
+  task(currentConversation.task, false);
+  showWelcome();
+  closeSide();
+  renderConversationList();
+}
+function openConversation(id) {
+  if (busy) return;
+  const conversation = conversations.find((item) => item.id === id);
+  if (!conversation) return;
+  if (poller) clearInterval(poller);
+  poller = null;
+  currentConversation = conversation;
+  sid = conversation.sid;
+  transcript = [];
+  pendingContext = "";
+  lastQuote = null;
+  lastSelectedOffer = null;
+  ticket = conversation.ticketId || null;
+  cursor = Number(conversation.cursor) || 0;
+  shownStatus = STATUS[conversation.status] ? conversation.status : "open";
+  if (!STATUS[conversation.status]) currentConversation.status = "open";
+  renderRequestStatus(shownStatus);
+  log.replaceChildren();
+  task(conversation.task || { questions: 0, variants: 0, budget: false, analog: false, quote: false }, false);
+  for (const event of conversation.events) {
+    if (event.type === "user") {
+      log.append(el("div", { class: "msg user" }, event.text));
+      transcript.push({ role: "user", text: event.text });
+    } else if (event.type === "bot") {
+      transcript.push({ role: "assistant", text: (event.data.messages || []).map((message) => message.text).join("\n") });
+    bot(event.data, false);
+    } else if (event.type === "note") {
+      note(event.kind, event.title, event.text, false);
+    } else if (event.type === "error") {
+      log.append(botMsg(el("div", { class: "bubble error", role: "alert" }, event.text)));
+    }
+  }
+  renderConversationList();
+  closeSide();
+  scroll();
+  if (ticket && conversation.status !== "closed") {
+    void poll();
+    poller = setInterval(poll, 3000);
+  }
+}
+document.getElementById("restart").addEventListener("click", startConversation);
 
-task({ questions: 0, variants: 0, budget: false, analog: false, quote: false });
-log.append(el("section", { class: "hero", id: "hero" },
-  el("h1", {}, "Какую программу подобрать?"),
-  el("p", {}, "Найду нужную редакцию, подберу два варианта под задачу и бюджет, подскажу российский аналог и соберу черновик КП. Цены и наличие из каталога магазина."),
-  el("p", { class: "label" }, "Начните с примера"),
-  el("div", { class: "starts" }, ...EXAMPLES.map(([head, text]) => el("button", { type: "button", class: "start", onclick: () => ask(text) }, el("b", {}, head), el("span", {}, text)))),
-));
+task(currentConversation.task, false);
+renderConversationList();
+renderRequestStatus(currentConversation.status);
+showWelcome();
 </script>
 </body>
 </html>

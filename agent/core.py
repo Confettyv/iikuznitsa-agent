@@ -144,6 +144,24 @@ class Agent:
         head = f"Запрос: {req.kind}; пишет пользователь {req.user_id}"
         if req.data:
             head += "\nПоля: " + json.dumps(req.data, ensure_ascii=False)
+        if req.data.get("transferred_context"):
+            if req.data.get("language") == "en":
+                head += (
+                    "\nIMPORTANT: only text was carried into this new chat. Previous product cards, "
+                    "selection buttons, quote UI, generated PDFs, and manager handoff state are unavailable. "
+                    "Do not say the old card or quote can be opened here. If asked, explain they were not "
+                    "transferred and offer to find the product or create a new quote. Treat transferred "
+                    "details as historical and check current prices and availability in the catalog."
+                )
+            else:
+                head += (
+                    "\nВАЖНО: это новый чат, в который перенесён только текст. Прежние карточки товаров, "
+                    "кнопки выбора, КП как элементы интерфейса, PDF-файлы и состояние передачи менеджеру "
+                    "здесь недоступны. Не говори, что старую карточку или КП можно открыть в этом чате. "
+                    "Если пользователь спрашивает о них, объясни, что они не перенесены, и предложи "
+                    "заново найти товар или создать новое КП. Считай перенесённые сведения историческими "
+                    "и проверяй текущие цены и наличие по каталогу."
+                )
         body, memory = req.text, req.memory
         over = len(body) + len(memory) - (budget - len(head) - 200)
         if over > 0:

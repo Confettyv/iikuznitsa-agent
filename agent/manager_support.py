@@ -44,7 +44,12 @@ class ManagerInbox:
 
     def list(self) -> list[dict[str, Any]]:
         with self.lock:
-            return sorted(self._read(), key=lambda row: row.get("created_at", ""), reverse=True)
+            rows = self._read()
+            # Older open requests have never been joined by a manager; active or closed
+            # requests have already been handled.
+            for row in rows:
+                row.setdefault("opened", row.get("status") != "open")
+            return sorted(rows, key=lambda row: row.get("created_at", ""), reverse=True)
 
     def create(self, payload: dict[str, Any]) -> dict[str, Any]:
         sid = str(payload.get("sid", ""))[:64]
@@ -73,6 +78,7 @@ class ManagerInbox:
             "id": uuid.uuid4().hex,
             "sid": sid,
             "status": "open",
+            "opened": False,
             "created_at": self._now(),
             "updated_at": self._now(),
             "customer": {"name": name, "email": email, "phone": phone},
@@ -115,6 +121,7 @@ class ManagerInbox:
             ticket["updated_at"] = self._now()
             if role == "manager":
                 ticket["status"] = "active"
+                ticket["opened"] = True
             self._write(rows)
             return ticket
 
@@ -125,6 +132,8 @@ class ManagerInbox:
             if ticket is None:
                 return None
             ticket["status"] = status
+            if status in {"active", "closed"}:
+                ticket["opened"] = True
             ticket["updated_at"] = self._now()
             self._write(rows)
             return ticket

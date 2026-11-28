@@ -27,6 +27,26 @@ TEXT_MAX = 1000
 PAGE = re.compile(r"store\.softline\.ru/[\w/.-]{0,120}")
 TO_MANAGER = re.compile(r"передать менеджеру|передайте .{0,30}менеджер", re.I)
 log = logging.getLogger("web")
+TRANSFER_CONTEXT_NOTICE = {
+    "ru": (
+        "ВАЖНО: это новый чат; из прежнего перенесён только текстовый контекст. "
+        "Карточки товаров, кнопки выбора, черновики КП как элементы интерфейса, созданные PDF-файлы "
+        "и состояние передачи менеджеру не перенесены и в этом чате недоступны. Не утверждай, "
+        "что старая карточка или КП отображается здесь, и не проси искать её в текущем чате. "
+        "Если клиент спрашивает, где старое предложение или документ, объясни, что они остались "
+        "в предыдущем чате и не перенесены; предложи заново найти товар и сформировать КП здесь. "
+        "Сведения из текста переноса считай историческими; актуальные цену и наличие проверь по каталогу."
+    ),
+    "en": (
+        "IMPORTANT: this is a new chat; only text context was carried over. Product cards, selection "
+        "buttons, quote cards as interface elements, generated PDF files, and manager-handoff state "
+        "were not transferred and are unavailable here. Do not claim an old card or quote is shown "
+        "in this chat, and do not tell the customer to look for it here. If asked where the old offer "
+        "or document is, explain that it was not transferred from the previous chat and offer to find "
+        "the product and create a new quote here. Treat carried details as historical; check current "
+        "price and availability in the catalog."
+    ),
+}
 
 
 class Sessions:
@@ -38,6 +58,7 @@ class Sessions:
         with self.lock:
             state = self.items.pop(sid, None) or {
                 "memory": "",
+                "transferred_context": False,
                 "history": [],
                 "task": {
                     "questions": 0,
@@ -95,6 +116,36 @@ def quote(offer_id: int, need: int) -> dict[str, Any] | None:
     }
 
 
+QUANTITY = re.compile(
+    r"(?<!\d)(\d{1,5})\s*(?:users?|employees?|licenses?|staff|people|persons?|"
+    r"пользователь\w*|сотрудник\w*|лицензи\w*|уч[её]тн\w*|человек\w*|аккаунт\w*)",
+    re.IGNORECASE,
+)
+
+
+def quantity_in_text(text: str, allow_bare: bool = False) -> int | None:
+    found = QUANTITY.findall(text)
+    if found:
+        value = int(found[-1])
+        return value if value > 0 else None
+    if allow_bare and re.fullmatch(r"\s*\d{1,5}\s*", text):
+        value = int(text)
+        return value if value > 0 else None
+    return None
+
+
+def requested_quantity(history: list[str]) -> int | None:
+    """Return a stated user/license count, preferring explicit user messages."""
+    # History is stored as user/assistant pairs. Prefer user-stated needs, but
+    # fall back to the assistant's last summary when it repeated the known need.
+    user_messages = history[::2]
+    for messages in (user_messages, history):
+        for message in reversed(messages):
+            if value := quantity_in_text(message):
+                return value
+    return None
+
+
 def track(
     task: dict[str, Any], res: dict[str, Any], offers: list[Offer], kp: Any
 ) -> dict[str, Any]:
@@ -125,17 +176,104 @@ def reply(
 ) -> dict[str, Any]:
     history = "\n".join(state["history"][-HISTORY_TURNS:])
     data: dict[str, Any] = {"language": language}
+    if state.get("transferred_context"):
+        data["transferred_context"] = True
+    context_offer: Offer | None = None
+    if state.get("selected_offer_id"):
+        try:
+            context_offer = catalog().offer(int(state["selected_offer_id"]))
+        except (TypeError, ValueError):
+            context_offer = None
+    if context_offer:
+        data["selected_offer"] = card(context_offer)
+        data["selected_offer_already_chosen"] = True
+    if state.get("proposal"):
+        data["previous_proposal"] = state["proposal"]
+        data["proposal_already_prepared"] = True
+    if state.get("proposal_sent_to_manager"):
+        data["proposal_sent_to_manager"] = True
     if PAGE.fullmatch(page):
         data["page"] = page
+    selected: Offer | None = None
+    selected_need: int | None = None
     if selection:
         try:
             selected = catalog().offer(int(selection.get("id", 0)))
         except (TypeError, ValueError):
             selected = None
+        try:
+            selected_need = int(selection.get("quantity", 0)) or None
+        except (TypeError, ValueError):
+            selected_need = None
+        if selected_need is not None and not 1 <= selected_need <= 100_000:
+            selected_need = None
         if selected:
+            if state.get("selected_offer_id") not in (None, selected.id):
+                state.pop("proposal", None)
+                state.pop("proposal_sent_to_manager", None)
+                data.pop("previous_proposal", None)
+                data.pop("proposal_already_prepared", None)
+                data.pop("proposal_sent_to_manager", None)
+            state["selected_offer_id"] = selected.id
+            data["selected_offer"] = card(selected)
+            data["selected_offer_already_chosen"] = True
+    elif state.get("pending_offer_id"):
+        try:
+            selected = catalog().offer(int(state["pending_offer_id"]))
+        except (TypeError, ValueError):
+            selected = None
+        selected_need = quantity_in_text(text, allow_bare=True)
+        if selected and selected_need:
+            state["selected_offer_id"] = selected.id
             data["selected_offer"] = card(selected)
     req = Request("message", text, 0, f"chat:{sid}", data, state["memory"], history)
-    res = fast.answer(text, saved) or agent.handle(req)
+    if selected:
+        need = selected_need or requested_quantity(state["history"])
+        has_quote = bool(need and selected.priced and selected.available)
+        if has_quote:
+            message = (
+                f"You selected {selected.name}. I prepared a draft quote for {need} users."
+                if language == "en"
+                else f"Вы выбрали {selected.name}. Подготовил черновик КП на {need} пользователей."
+            )
+            selected_quote = {"offer": selected.id, "qty": need}
+        elif need:
+            message = (
+                f"You selected {selected.name}. A manager needs to confirm its price or availability."
+                if language == "en"
+                else f"Вы выбрали {selected.name}. Цена или наличие требуют подтверждения менеджера."
+            )
+            selected_quote = None
+        else:
+            message = (
+                f"You selected {selected.name}. How many users or licenses do you need?"
+                if language == "en"
+                else f"Вы выбрали {selected.name}. Сколько пользователей или лицензий нужно?"
+            )
+            selected_quote = None
+        if not selection and selected_need and has_quote:
+            message = (
+                f"I prepared a draft quote for {selected_need} users of {selected.name}."
+                if language == "en"
+                else f"Подготовил черновик КП на {selected_need} лицензий {selected.name}."
+            )
+        if not need and selected.available and selected.priced:
+            state["pending_offer_id"] = selected.id
+        else:
+            state.pop("pending_offer_id", None)
+        res = {
+            "skill": "select_offer",
+            "messages": [{"kind": "answer", "text": message}],
+            "memory": None,
+            "error": None,
+            "offers": [selected.id],
+            "quick_replies": ["1", "5", "10", "50"] if not need and selected.available and selected.priced else [],
+            "quote": selected_quote,
+            "usage": {"model": "код", "in": 0, "cached": 0, "out": 0, "tools": 0, "ms": 0},
+            "steps": [],
+        }
+    else:
+        res = fast.answer(text, saved) or agent.handle(req)
     if res["memory"]:
         state["memory"] = res["memory"]
     said = " ".join(m["text"] for m in res["messages"])
@@ -143,6 +281,10 @@ def reply(
     offers = [o for oid in res.get("offers", []) if (o := catalog().offer(oid))]
     q = res.get("quote")
     kp = quote(q["offer"], q["qty"]) if q else None
+    if q and kp:
+        state["selected_offer_id"] = int(q["offer"])
+        state["proposal"] = kp
+        data["selected_offer"] = card(catalog().offer(int(q["offer"])))
     messages = [
         {**m, "kind": "handoff"} if TO_MANAGER.search(m["text"]) else m for m in res["messages"]
     ]
@@ -229,6 +371,11 @@ class Handler(BaseHTTPRequestHandler):
                 sid = str(body.get("sid", ""))[:64]
                 if not sid:
                     raise ValueError("sid is required")
+                state = self.sessions.get(sid)
+                if not body.get("selected_offer") and state.get("selected_offer_id"):
+                    selected = catalog().offer(int(state["selected_offer_id"]))
+                    if selected:
+                        body["selected_offer"] = card(selected)
                 existing = self.manager_inbox.by_sid(sid)
                 if existing:
                     self.manager_inbox.update_context(
@@ -244,6 +391,8 @@ class Handler(BaseHTTPRequestHandler):
                 state = self.sessions.get(sid)
                 with state["lock"]:
                     state["ticket_id"] = created["id"]
+                    if body.get("proposal"):
+                        state["proposal_sent_to_manager"] = True
                 return self.send_json(201, {"id": created["id"], "cursor": 0})
             except (ValueError, TypeError, json.JSONDecodeError) as e:
                 return self.send_json(400, {"error": str(e)[:200]})
@@ -255,10 +404,18 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(self.rfile.read(size))
                 if not isinstance(body, dict):
                     raise ValueError("request body must be an object")
+                sid = str(body.get("sid", ""))[:64]
+                state = self.sessions.get(sid) if sid else None
+                if state and not body.get("selected_offer") and state.get("selected_offer_id"):
+                    selected = catalog().offer(int(state["selected_offer_id"]))
+                    if selected:
+                        body["selected_offer"] = card(selected)
                 created = self.manager_inbox.create(body)
                 state = self.sessions.get(created["sid"])
                 with state["lock"]:
                     state["ticket_id"] = created["id"]
+                    if body.get("proposal"):
+                        state["proposal_sent_to_manager"] = True
                 replies = sum(1 for m in created["messages"] if m["role"] == "manager")
                 return self.send_json(201, {"id": created["id"], "cursor": replies})
             except (ValueError, TypeError, json.JSONDecodeError) as e:
@@ -342,17 +499,23 @@ class Handler(BaseHTTPRequestHandler):
         state = self.sessions.get(sid)
         with state["lock"]:
             try:
+                context = str(body.get("context", "")).strip()[:5_000]
+                if context and not state["history"] and not state["memory"]:
+                    language = "en" if body.get("language") == "en" else "ru"
+                    state["memory"] = context + "\n\n" + TRANSFER_CONTEXT_NOTICE[language]
+                    state["transferred_context"] = True
                 page = str(body.get("page", ""))
                 language = "en" if body.get("language") == "en" else "ru"
                 ticket = self.manager_inbox.by_sid(sid)
                 if ticket:
                     state["ticket_id"] = ticket["id"]
-                    if ticket.get("status") == "active":
-                        state["human"] = True
+                    state["human"] = ticket.get("status") == "active"
+                else:
+                    state["human"] = False
                 open_id = ticket["id"] if ticket else None
                 if open_id:
                     self.manager_inbox.add_message(open_id, "customer", text)
-                if state.get("human") and open_id:
+                if ticket and ticket.get("status") == "active":
                     return self.send_json(200, {"human": True, "messages": []})
                 result = reply(
                     self.agent, state, sid, text, page, language, body.get("selection"),
