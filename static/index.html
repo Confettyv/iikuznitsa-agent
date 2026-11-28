@@ -51,7 +51,7 @@ body {
 }
 button { font: inherit; letter-spacing: inherit; cursor: pointer; touch-action: manipulation; }
 .wrap { max-width: 760px; margin: 0 auto; width: 100%; padding: 0 16px; }
-.logo { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--brand); color: #fff; display: grid; place-items: center; }
+.logo { flex: none; width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #3d7bff, #1d46d0); color: #fff; box-shadow: 0 4px 12px rgb(37 84 216 / 35%); display: grid; place-items: center; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand b { display: block; font-size: 16px; font-weight: 600; line-height: 1.2; }
 .brand small { display: block; font-size: 13px; color: var(--muted); line-height: 1.3; }
@@ -183,15 +183,15 @@ main { flex: 1; overflow-y: auto; }
 .btn.send-manager { background: #15803d; color: #fff; box-shadow: var(--shadow); }
 .btn.send-manager:hover { background: #166534; opacity: 1; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-dialog { border: 0; border-radius: 20px; background: var(--surface); color: var(--text); padding: 22px; width: min(440px, calc(100vw - 32px)); box-shadow: var(--float); }
+dialog { border: 0; border-radius: 18px; background: var(--surface); color: var(--text); padding: 20px; width: min(380px, calc(100vw - 32px)); box-shadow: var(--float); }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
 dialog h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -.02em; }
 dialog p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
-dialog label { display: block; margin: 12px 0 4px; font-size: 14px; font-weight: 500; }
+dialog label { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
 dialog input, dialog textarea { width: 100%; font: inherit; color: var(--text); background: var(--soft); border: 1px solid transparent; border-radius: var(--radius-s); padding: 10px 12px; min-height: 44px; }
 dialog input:focus, dialog textarea:focus { background: var(--surface); border-color: var(--line); }
 dialog .err { color: var(--warn); font-size: 14px; margin: 8px 0 0; }
-dialog .actions { margin-top: 18px; justify-content: flex-end; }
+dialog .actions { margin-top: 16px; justify-content: flex-end; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--gap); }
 .card {
   background: var(--surface);
@@ -367,13 +367,11 @@ details.steps code { font-size: 12px; overflow-wrap: anywhere; }
 <dialog id="mgr" aria-labelledby="mgr-title">
   <form id="mgr-form" method="dialog" novalidate>
     <h2 id="mgr-title">Передать менеджеру</h2>
-    <p>Менеджер магазина получит переписку и выбранное предложение, ответит в этом чате или свяжется с вами.</p>
+    <p>Переписка и выбранный товар уже у менеджера. Ответ придёт в этот чат.</p>
     <label for="mgr-name">Как к вам обращаться</label>
     <input id="mgr-name" name="name" autocomplete="name" required maxlength="120">
     <label for="mgr-contact">Почта или телефон</label>
     <input id="mgr-contact" name="contact" autocomplete="email" inputmode="email" required maxlength="200">
-    <label for="mgr-summary">Что нужно (необязательно)</label>
-    <textarea id="mgr-summary" name="summary" rows="2" maxlength="2000"></textarea>
     <p class="err" id="mgr-err" role="alert" hidden></p>
     <div class="actions">
       <button class="btn ghost" type="button" id="mgr-cancel">Отмена</button>
@@ -416,11 +414,10 @@ function applyLanguage() {
   document.getElementById("send").setAttribute("aria-label", ru ? "Отправить" : "Send");
   set("#mgr-title", ru ? "Передать менеджеру" : "Contact a manager");
   const copy = document.querySelector("#mgr form > p");
-  if (copy) copy.textContent = ru ? "Менеджер магазина получит переписку и выбранное предложение, ответит здесь или свяжется с вами." : "A store manager will receive the conversation and selected offer, then reply here or contact you.";
+  if (copy) copy.textContent = ru ? "Переписка и выбранный товар уже у менеджера. Ответ придёт в этот чат." : "The manager gets this chat and the chosen product. The reply comes here.";
   const labels = document.querySelectorAll("#mgr label");
   if (labels[0]) labels[0].textContent = ru ? "Как к вам обращаться" : "Your name";
   if (labels[1]) labels[1].textContent = ru ? "Почта или телефон" : "Email or phone";
-  if (labels[2]) labels[2].textContent = ru ? "Что нужно (необязательно)" : "What do you need? (optional)";
   set("#mgr-cancel", ru ? "Отмена" : "Cancel");
   set("#mgr-send", ru ? "Отправить" : "Send");
   set("#continue-title", ru ? "Продолжить в новом чате" : "Continue in a new chat");
@@ -787,7 +784,7 @@ mgrForm.addEventListener("submit", async (e) => {
   const sendBtn = document.getElementById("mgr-send");
   sendBtn.disabled = true;
   const email = contact.includes("@") ? contact : "";
-  const body = { sid, name, email, phone: email ? "" : contact, summary: mgrForm.summary.value.trim(), selected_offer: lastSelectedOffer, proposal: lastQuote, transcript };
+  const body = { sid, name, email, phone: email ? "" : contact, selected_offer: lastSelectedOffer, proposal: lastQuote, transcript };
   try {
     const r = await fetch("/api/manager/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status);
