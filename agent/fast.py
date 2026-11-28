@@ -21,6 +21,7 @@ NAME_WORDS = 6
 CHOICES = 6
 HELP_WORDS = 16
 SAME_QUESTION = 0.6
+PRODUCT_ASK = re.compile(r"программ|софт|систем|решени|\bна \d+")
 HELP = [(k, re.compile(v["ask"])) for k, v in INFO["topics"].items() if v["ask"]]
 
 
@@ -113,7 +114,7 @@ def analog_reply(group: Group) -> dict[str, Any]:
 
 
 def help_reply(said: str) -> tuple[str, dict[str, Any]]:
-    if len(said.split()) > HELP_WORDS:
+    if len(said.split()) > HELP_WORDS or PRODUCT_ASK.search(said):
         return "", {}
     topic = next((k for k, ask in HELP if ask.search(said)), "")
     if not topic:
