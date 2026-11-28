@@ -153,7 +153,7 @@ def _analogs(ctx: Ctx, args: dict[str, Any]) -> Any:
 
 
 def _info(ctx: Ctx, args: dict[str, Any]) -> Any:
-    stems = {w[:4] for w in re.findall(r"\w+", args["topic"].lower()) if len(w) > 3}
+    stems = {w[:4] for w in re.findall(r"\w+", args["topic"].lower()) if len(w) > 2}
     found = {
         k: {"text": v["text"], "url": v["url"]}
         for k, v in INFO["topics"].items()

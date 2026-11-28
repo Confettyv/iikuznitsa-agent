@@ -626,7 +626,7 @@ function task(t, save = true) {
 
 const LINK = /(https:\/\/(?:docs|store)\.softline\.(?:com|ru)\/[^\s]*[^\s.,)])/;
 function linked(text) {
-  return text.split(LINK).map((part, i) => i % 2 ? el("a", { href: part, target: "_blank", rel: "noopener" }, part) : part);
+  return text.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, "$1: $2").split(LINK).map((part, i) => i % 2 ? el("a", { href: part, target: "_blank", rel: "noopener" }, part) : part);
 }
 
 function bot(data, save = true) {

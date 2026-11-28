@@ -43,3 +43,8 @@ def test_variants_accept_numbers_from_model() -> None:
 def test_store_info_gives_article_link() -> None:
     out = call(Ctx(0, {}), "store_info", '{"topic": "ключи дистрибутивы"}', cap=4000)
     assert "docs.softline.com/ru-ru/lk/fulfillment" in out
+
+
+def test_store_info_finds_vat_by_short_word() -> None:
+    out = call(Ctx(0, {}), "store_info", '{"topic": "НДС"}', cap=4000)
+    assert "НДС 22%" in out and "реестр" in out
