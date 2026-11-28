@@ -30,20 +30,27 @@ log = logging.getLogger("web")
 TRANSFER_CONTEXT_NOTICE = {
     "ru": (
         "ВАЖНО: это новый чат; из прежнего перенесён только текстовый контекст. "
-        "Карточки товаров, кнопки выбора, черновики КП как элементы интерфейса, созданные PDF-файлы "
+        "Карточки товаров, кнопки выбора, черновики КП как элементы интерфейса, созданные "
+        "PDF-файлы "
         "и состояние передачи менеджеру не перенесены и в этом чате недоступны. Не утверждай, "
         "что старая карточка или КП отображается здесь, и не проси искать её в текущем чате. "
         "Если клиент спрашивает, где старое предложение или документ, объясни, что они остались "
         "в предыдущем чате и не перенесены; предложи заново найти товар и сформировать КП здесь. "
-        "Сведения из текста переноса считай историческими; актуальные цену и наличие проверь по каталогу."
+        "Сведения из текста переноса считай историческими; актуальные цену и наличие проверь по "
+        "каталогу."
     ),
     "en": (
-        "IMPORTANT: this is a new chat; only text context was carried over. Product cards, selection "
-        "buttons, quote cards as interface elements, generated PDF files, and manager-handoff state "
+        "IMPORTANT: this is a new chat; only text context was carried over. Product cards, "
+        "selection "
+        "buttons, quote cards as interface elements, generated PDF files, and manager-handoff "
+        "state "
         "were not transferred and are unavailable here. Do not claim an old card or quote is shown "
-        "in this chat, and do not tell the customer to look for it here. If asked where the old offer "
-        "or document is, explain that it was not transferred from the previous chat and offer to find "
-        "the product and create a new quote here. Treat carried details as historical; check current "
+        "in this chat, and do not tell the customer to look for it here. If asked where the old "
+        "offer "
+        "or document is, explain that it was not transferred from the previous chat and offer to "
+        "find "
+        "the product and create a new quote here. Treat carried details as historical; check "
+        "current "
         "price and availability in the catalog."
     ),
 }
@@ -171,8 +178,14 @@ def cost(usage: dict[str, Any], settings: config.Settings) -> float:
 
 
 def reply(
-    agent: Agent, state: dict[str, Any], sid: str, text: str, page: str = "", language: str = "ru",
-    selection: dict[str, Any] | None = None, saved: list[dict[str, Any]] | None = None,
+    agent: Agent,
+    state: dict[str, Any],
+    sid: str,
+    text: str,
+    page: str = "",
+    language: str = "ru",
+    selection: dict[str, Any] | None = None,
+    saved: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     history = "\n".join(state["history"][-HISTORY_TURNS:])
     data: dict[str, Any] = {"language": language}
@@ -239,9 +252,11 @@ def reply(
             selected_quote = {"offer": selected.id, "qty": need}
         elif need:
             message = (
-                f"You selected {selected.name}. A manager needs to confirm its price or availability."
+                f"You selected {selected.name}. A manager needs to confirm its price or "
+                f"availability."
                 if language == "en"
-                else f"Вы выбрали {selected.name}. Цена или наличие требуют подтверждения менеджера."
+                else f"Вы выбрали {selected.name}. Цена или наличие требуют "
+                "подтверждения менеджера."
             )
             selected_quote = None
         else:
@@ -261,13 +276,15 @@ def reply(
             state["pending_offer_id"] = selected.id
         else:
             state.pop("pending_offer_id", None)
-        res = {
+        res: dict[str, Any] = {
             "skill": "select_offer",
             "messages": [{"kind": "answer", "text": message}],
             "memory": None,
             "error": None,
             "offers": [selected.id],
-            "quick_replies": ["1", "5", "10", "50"] if not need and selected.available and selected.priced else [],
+            "quick_replies": ["1", "5", "10", "50"]
+            if not need and selected.available and selected.priced
+            else [],
             "quote": selected_quote,
             "usage": {"model": "код", "in": 0, "cached": 0, "out": 0, "tools": 0, "ms": 0},
             "steps": [],
@@ -284,7 +301,8 @@ def reply(
     if q and kp:
         state["selected_offer_id"] = int(q["offer"])
         state["proposal"] = kp
-        data["selected_offer"] = card(catalog().offer(int(q["offer"])))
+        if chosen := catalog().offer(int(q["offer"])):
+            data["selected_offer"] = card(chosen)
     messages = [
         {**m, "kind": "handoff"} if TO_MANAGER.search(m["text"]) else m for m in res["messages"]
     ]
@@ -405,9 +423,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(body, dict):
                     raise ValueError("request body must be an object")
                 sid = str(body.get("sid", ""))[:64]
-                state = self.sessions.get(sid) if sid else None
-                if state and not body.get("selected_offer") and state.get("selected_offer_id"):
-                    selected = catalog().offer(int(state["selected_offer_id"]))
+                current = self.sessions.get(sid) if sid else None
+                if current and not body.get("selected_offer") and current.get("selected_offer_id"):
+                    selected = catalog().offer(int(current["selected_offer_id"]))
                     if selected:
                         body["selected_offer"] = card(selected)
                 created = self.manager_inbox.create(body)
@@ -518,7 +536,13 @@ class Handler(BaseHTTPRequestHandler):
                 if ticket and ticket.get("status") == "active":
                     return self.send_json(200, {"human": True, "messages": []})
                 result = reply(
-                    self.agent, state, sid, text, page, language, body.get("selection"),
+                    self.agent,
+                    state,
+                    sid,
+                    text,
+                    page,
+                    language,
+                    body.get("selection"),
                     self.manager_inbox.answers(),
                 )
                 if open_id:

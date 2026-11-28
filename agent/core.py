@@ -147,19 +147,29 @@ class Agent:
         if req.data.get("transferred_context"):
             if req.data.get("language") == "en":
                 head += (
-                    "\nIMPORTANT: only text was carried into this new chat. Previous product cards, "
-                    "selection buttons, quote UI, generated PDFs, and manager handoff state are unavailable. "
-                    "Do not say the old card or quote can be opened here. If asked, explain they were not "
-                    "transferred and offer to find the product or create a new quote. Treat transferred "
-                    "details as historical and check current prices and availability in the catalog."
+                    "\nIMPORTANT: only text was carried into this new chat. Previous product "
+                    "cards, "
+                    "selection buttons, quote UI, generated PDFs, and manager handoff state are "
+                    "unavailable. "
+                    "Do not say the old card or quote can be opened here. If asked, explain they "
+                    "were not "
+                    "transferred and offer to find the product or create a new quote. Treat "
+                    "transferred "
+                    "details as historical and check current prices and availability in the "
+                    "catalog."
                 )
             else:
                 head += (
-                    "\nВАЖНО: это новый чат, в который перенесён только текст. Прежние карточки товаров, "
-                    "кнопки выбора, КП как элементы интерфейса, PDF-файлы и состояние передачи менеджеру "
-                    "здесь недоступны. Не говори, что старую карточку или КП можно открыть в этом чате. "
-                    "Если пользователь спрашивает о них, объясни, что они не перенесены, и предложи "
-                    "заново найти товар или создать новое КП. Считай перенесённые сведения историческими "
+                    "\nВАЖНО: это новый чат, в который перенесён только текст. Прежние карточки "
+                    "товаров, "
+                    "кнопки выбора, КП как элементы интерфейса, PDF-файлы и состояние передачи "
+                    "менеджеру "
+                    "здесь недоступны. Не говори, что старую карточку или КП можно открыть в "
+                    "этом чате. "
+                    "Если пользователь спрашивает о них, объясни, что они не перенесены, и "
+                    "предложи "
+                    "заново найти товар или создать новое КП. Считай перенесённые сведения "
+                    "историческими "
                     "и проверяй текущие цены и наличие по каталогу."
                 )
         body, memory = req.text, req.memory
@@ -290,9 +300,7 @@ class Agent:
     def _run_tools(self, ctx: agent_tools.Ctx, reply: Reply, run: Run) -> list[dict[str, Any]]:
         cap = self.settings.tool_output_cap
         run.tools += len(reply.tool_calls)
-        outputs = [
-            agent_tools.call(ctx, c.name, c.arguments, cap=cap) for c in reply.tool_calls
-        ]
+        outputs = [agent_tools.call(ctx, c.name, c.arguments, cap=cap) for c in reply.tool_calls]
         whole = reply.as_message()
         history: list[dict[str, Any]] = []
         for i, (call, out) in enumerate(zip(whole["tool_calls"], outputs, strict=True)):

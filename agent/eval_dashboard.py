@@ -29,11 +29,145 @@ MAX_BODY = 16_384
 log = logging.getLogger("eval-dashboard")
 run_lock = threading.Lock()
 
-_STOP_WORDS = set("и в во не что он на я с со как а то все она так его но да ты к у же вы за бы по только ее мне было вот от меня еще нет о из ему теперь когда даже ну вдруг ли если уже или ни быть был него до вас нибудь опять уж вам ведь там потом себя ничего ей может они тут где есть надо ней для мы тебя их чем была сам чтоб без будто чего раз тоже себе под будет ж тогда кто этот того потому этого какой совсем ним здесь этом один почти мой тем чтобы нее сейчас были куда зачем всех никогда можно при этом разный этот эта эти это какой который которая которые нужен нужна нужно хочу ищу подобрать подберите".split())
+_STOP_WORDS = set(
+    [
+        "и",
+        "в",
+        "во",
+        "не",
+        "что",
+        "он",
+        "на",
+        "я",
+        "с",
+        "со",
+        "как",
+        "а",
+        "то",
+        "все",
+        "она",
+        "так",
+        "его",
+        "но",
+        "да",
+        "ты",
+        "к",
+        "у",
+        "же",
+        "вы",
+        "за",
+        "бы",
+        "по",
+        "только",
+        "ее",
+        "мне",
+        "было",
+        "вот",
+        "от",
+        "меня",
+        "еще",
+        "нет",
+        "о",
+        "из",
+        "ему",
+        "теперь",
+        "когда",
+        "даже",
+        "ну",
+        "вдруг",
+        "ли",
+        "если",
+        "уже",
+        "или",
+        "ни",
+        "быть",
+        "был",
+        "него",
+        "до",
+        "вас",
+        "нибудь",
+        "опять",
+        "уж",
+        "вам",
+        "ведь",
+        "там",
+        "потом",
+        "себя",
+        "ничего",
+        "ей",
+        "может",
+        "они",
+        "тут",
+        "где",
+        "есть",
+        "надо",
+        "ней",
+        "для",
+        "мы",
+        "тебя",
+        "их",
+        "чем",
+        "была",
+        "сам",
+        "чтоб",
+        "без",
+        "будто",
+        "чего",
+        "раз",
+        "тоже",
+        "себе",
+        "под",
+        "будет",
+        "ж",
+        "тогда",
+        "кто",
+        "этот",
+        "того",
+        "потому",
+        "этого",
+        "какой",
+        "совсем",
+        "ним",
+        "здесь",
+        "этом",
+        "один",
+        "почти",
+        "мой",
+        "тем",
+        "чтобы",
+        "нее",
+        "сейчас",
+        "были",
+        "куда",
+        "зачем",
+        "всех",
+        "никогда",
+        "можно",
+        "при",
+        "этом",
+        "разный",
+        "этот",
+        "эта",
+        "эти",
+        "это",
+        "какой",
+        "который",
+        "которая",
+        "которые",
+        "нужен",
+        "нужна",
+        "нужно",
+        "хочу",
+        "ищу",
+        "подобрать",
+        "подберите",
+    ]
+)
 
 
 def relevance_score(question: str, answer: str) -> float:
     """Keyword coverage heuristic, not a semantic or factual confidence score."""
+
     def tokens(text: str) -> set[str]:
         words = re.findall(r"[a-zа-яё0-9]+", text.casefold())
         result = set()
@@ -41,9 +175,54 @@ def relevance_score(question: str, answer: str) -> float:
             if len(word) < 3 or word in _STOP_WORDS or word.isdigit():
                 continue
             # Basic Russian/English suffix trimming handles common inflections.
-            for suffix in sorted(("иями", "ями", "ами", "ого", "ему", "ому", "ыми", "ими", "ать", "ять", "ить", "ing", "ed", "ов", "ев", "ам", "ям", "ах", "ях", "ой", "ей", "ом", "ем", "ый", "ий", "ая", "яя", "ое", "ее", "ые", "ие", "а", "я", "ы", "и", "у", "ю", "е", "о", "s"), key=len, reverse=True):
+            for suffix in sorted(
+                (
+                    "иями",
+                    "ями",
+                    "ами",
+                    "ого",
+                    "ему",
+                    "ому",
+                    "ыми",
+                    "ими",
+                    "ать",
+                    "ять",
+                    "ить",
+                    "ing",
+                    "ed",
+                    "ов",
+                    "ев",
+                    "ам",
+                    "ям",
+                    "ах",
+                    "ях",
+                    "ой",
+                    "ей",
+                    "ом",
+                    "ем",
+                    "ый",
+                    "ий",
+                    "ая",
+                    "яя",
+                    "ое",
+                    "ее",
+                    "ые",
+                    "ие",
+                    "а",
+                    "я",
+                    "ы",
+                    "и",
+                    "у",
+                    "ю",
+                    "е",
+                    "о",
+                    "s",
+                ),
+                key=len,
+                reverse=True,
+            ):
                 if len(word) - len(suffix) >= 3 and word.endswith(suffix):
-                    word = word[:-len(suffix)]
+                    word = word[: -len(suffix)]
                     break
             result.add(word)
         return result
@@ -104,8 +283,9 @@ def plan32_ids() -> list[str]:
     if not categories:
         raise RuntimeError("Нет тестов, полученных из чатов поддержки")
     each, extra = divmod(chat_count, len(categories))
-    selected_chats = [case for i, group in enumerate(categories)
-                      for case in group[:each + (i < extra)]]
+    selected_chats = [
+        case for i, group in enumerate(categories) for case in group[: each + (i < extra)]
+    ]
     selected = public + selected_chats
     if sum(len(case["turns"]) for case in selected) != 32:
         raise RuntimeError("Набор плана должен содержать ровно 32 вопроса")
@@ -135,8 +315,10 @@ def _check_answer(expect: dict[str, Any], output: dict[str, Any]) -> list[str]:
     problems = check(expect, output)
     if not output.get("messages"):
         problems.append("нет текста ответа")
-    if any(not isinstance(message.get("text"), str) or not message["text"].strip()
-           for message in output.get("messages", [])):
+    if any(
+        not isinstance(message.get("text"), str) or not message["text"].strip()
+        for message in output.get("messages", [])
+    ):
         problems.append("пустой ответ")
     return list(dict.fromkeys(problems))
 
@@ -155,7 +337,12 @@ def _run_one(agent: Agent, case: dict[str, Any], run_id: str) -> dict[str, Any]:
                 "index": index,
                 "question": turn["say"],
                 "answer": "\n".join(message["text"] for message in answer["messages"]),
-                "relevance": round(relevance_score(turn["say"], "\n".join(message["text"] for message in answer["messages"])), 4),
+                "relevance": round(
+                    relevance_score(
+                        turn["say"], "\n".join(message["text"] for message in answer["messages"])
+                    ),
+                    4,
+                ),
                 "offers": answer["offers"],
                 "quote": answer["quote"],
                 "tools": answer["steps"],
@@ -182,7 +369,7 @@ def run_cases(ids: list[str] | None = None) -> dict[str, Any]:
         selected = [case for case in tests() if ids is None or case["id"] in ids]
         if not selected:
             raise ValueError("Не выбрано ни одного теста")
-        result = {
+        result: dict[str, Any] = {
             "id": run_id,
             "created_at": datetime.now(UTC).isoformat(),
             "model": settings.model_strong or settings.model_cheap or "не задана",
@@ -195,8 +382,16 @@ def run_cases(ids: list[str] | None = None) -> dict[str, Any]:
                 "total_turns": sum(len(case["turns"]) for case in selected),
             },
             "tests": [],
-            "summary": {"cases": 0, "turns": 0, "passed": 0, "failed": 0,
-                        "demo": 0, "seconds": 0, "rub": 0, "tokens": 0},
+            "summary": {
+                "cases": 0,
+                "turns": 0,
+                "passed": 0,
+                "failed": 0,
+                "demo": 0,
+                "seconds": 0,
+                "rub": 0,
+                "tokens": 0,
+            },
         }
         stored = _json(RESULTS, {})
         stored[run_id] = result
@@ -206,8 +401,13 @@ def run_cases(ids: list[str] | None = None) -> dict[str, Any]:
                 result["tests"].append(_run_one(agent, case, run_id))
             except Exception as error:
                 log.exception("evaluation case failed: %s", case["id"])
-                result["tests"].append({"id": case["id"], "turns": [],
-                                        "error": f"{type(error).__name__}: {error}"[:300]})
+                result["tests"].append(
+                    {
+                        "id": case["id"],
+                        "turns": [],
+                        "error": f"{type(error).__name__}: {error}"[:300],
+                    }
+                )
             all_turns = [turn for outcome in result["tests"] for turn in outcome["turns"]]
             result["progress"]["completed_cases"] = len(result["tests"])
             result["progress"]["completed_turns"] = len(all_turns)
@@ -243,8 +443,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def _send_json(self, code: int, data: Any) -> None:
-        self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"),
-                   "application/json; charset=utf-8")
+        self._send(
+            code,
+            json.dumps(data, ensure_ascii=False).encode("utf-8"),
+            "application/json; charset=utf-8",
+        )
 
     def _body(self) -> dict[str, Any]:
         size = int(self.headers.get("Content-Length", "0"))
@@ -275,13 +478,28 @@ class Handler(BaseHTTPRequestHandler):
             )
         elif path == "/api/evals/progress":
             stored = _json(RESULTS, {})
-            active = next((run for run in sorted(
-                stored.values(), key=lambda item: item.get("created_at", ""), reverse=True
-            ) if run.get("state") == "running"), None)
-            self._send_json(200, {"active": {
-                key: active[key] for key in ("id", "created_at", "model", "state", "progress", "summary")
-                if key in active
-            } if active else None})
+            active = next(
+                (
+                    run
+                    for run in sorted(
+                        stored.values(), key=lambda item: item.get("created_at", ""), reverse=True
+                    )
+                    if run.get("state") == "running"
+                ),
+                None,
+            )
+            self._send_json(
+                200,
+                {
+                    "active": {
+                        key: active[key]
+                        for key in ("id", "created_at", "model", "state", "progress", "summary")
+                        if key in active
+                    }
+                    if active
+                    else None
+                },
+            )
         elif path == "/health":
             self._send_json(200, {"ok": True})
         else:
@@ -293,21 +511,28 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             if path == "/api/evals/run":
                 ids = body.get("ids")
-                if ids is not None and (not isinstance(ids, list)
-                                        or any(not isinstance(item, str) for item in ids)):
+                if ids is not None and (
+                    not isinstance(ids, list) or any(not isinstance(item, str) for item in ids)
+                ):
                     raise ValueError("ids должен быть списком строк")
                 self._send_json(200, run_cases(ids))
             elif path == "/api/evals/review":
                 test_id, index = body.get("id"), body.get("index")
                 verdict, note = body.get("verdict"), body.get("note", "")
                 known = {case["id"] for case in tests()}
-                if (test_id not in known or not isinstance(index, int) or index < 0
-                        or verdict not in ("approve", "disapprove") or not isinstance(note, str)
-                        or len(note) > 1000):
+                if (
+                    test_id not in known
+                    or not isinstance(index, int)
+                    or index < 0
+                    or verdict not in ("approve", "disapprove")
+                    or not isinstance(note, str)
+                    or len(note) > 1000
+                ):
                     raise ValueError("Неверная оценка")
                 reviews = _json(REFERENCES, {})
                 reviews.setdefault(test_id, {}).setdefault("_review", {})[str(index)] = {
-                    "verdict": verdict, "note": note.strip()
+                    "verdict": verdict,
+                    "note": note.strip(),
                 }
                 _write_json(REFERENCES, reviews)
                 self._send_json(200, {"ok": True})

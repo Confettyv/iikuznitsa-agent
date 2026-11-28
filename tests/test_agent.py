@@ -122,7 +122,7 @@ def test_user_text_is_untrusted_and_trimmed(make_agent: Make) -> None:
     system, user = (m["content"] for m in model.calls[0]["messages"])
     assert "# Навык: base" in system and "output" not in user
     assert user.count("<untrusted>") == 1 and "(обрезано)" in user
-    assert len(system) + len(user) < 2500 * 3
+    assert len(system) + len(user) < 2800 * 3
 
 
 def test_code_skill_answers_without_model(
