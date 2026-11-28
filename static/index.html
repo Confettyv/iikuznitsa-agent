@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>try{const m=localStorage.getItem("paira-theme")||"system";document.documentElement.dataset.theme=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m}catch{}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("paira-theme")==="dark"?"dark":"light"}catch{}</script>
 <title>Подбор ПО за минуту</title>
 <meta name="description" content="Помощник магазина ПО: находит продукт и редакцию, подбирает варианты под задачу, подсказывает российский аналог и готовит черновик КП. Цены только из каталога.">
 <meta property="og:title" content="Подбор ПО за минуту">
@@ -88,37 +88,31 @@ button { font: inherit; letter-spacing: inherit; cursor: pointer; touch-action: 
 }
 .side h2 { margin: 0 0 6px; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .task { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: step; }
-.task li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; padding: 5px 6px; border-radius: var(--radius-s); counter-increment: step; }
+.task li { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; align-items: center; padding: 3px 6px; border-radius: var(--radius-s); counter-increment: step; }
 .task li::before {
   content: counter(step);
-  width: 22px;
-  height: 22px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: 1.5px solid var(--line);
   background: var(--surface);
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 9px;
   font-weight: 600;
   color: var(--muted);
+  border-width: 1px;
 }
 .task li.done::before { content: ""; border-color: var(--ok); background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 14px no-repeat; }
-.task li.done { background: var(--ok-soft); }
-.task b { display: block; font-size: 13px; font-weight: 500; line-height: 1.3; }
-.task small { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; }
+.task li.done b { color: var(--text); }
+.task b { font-size: 13px; font-weight: 400; color: var(--muted); line-height: 1.3; }
+.task small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .side-foot { margin-top: auto; display: grid; gap: 10px; font-size: 13px; color: var(--muted); }
 .side-foot p { margin: 0; padding: 0 6px; }
 .side-foot p:last-child { font-size: 11px; line-height: 1.4; }
 .side-actions { display: flex; gap: 8px; align-items: center; }
 .side-actions #call { flex: 1; }
 .settings-open { flex: none; width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
-.settings-dialog { width: min(360px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: var(--float); }
-.settings-dialog::backdrop { background: rgb(0 0 0 / 42%); backdrop-filter: blur(3px); }
-.settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.settings-head h2 { margin: 0; font-size: 19px; font-weight: 600; }
-.settings-close { width: 38px; min-height: 38px; padding: 0; }
-.settings-options { display: grid; gap: 10px; }
-.settings-options button { width: 100%; text-align: left; }
 .continue-dialog textarea { min-height: 180px; resize: vertical; line-height: 1.45; }
 .bubble a { color: var(--brand); overflow-wrap: anywhere; }
 .req { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--brand-soft); color: var(--text); font-weight: 600; }
@@ -338,11 +332,9 @@ details.steps code { font-size: 12px; overflow-wrap: anywhere; }
   </section>
   <div class="side-foot">
     <p class="req" id="req" role="status" hidden></p>
-    <div class="side-actions"><button class="btn ghost" id="call" type="button">Позвать менеджера</button><button class="btn ghost settings-open" id="settings-open" type="button" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/><circle cx="12" cy="12" r="8"/></svg></button></div>
-    <p>Цены, редакции и наличие берутся из каталога store.softline.ru. Скидки и тендеры обсуждает менеджер магазина.</p>
+    <div class="side-actions"><button class="btn ghost" id="call" type="button">Позвать менеджера</button><button class="btn ghost settings-open" id="theme-toggle" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button><button class="btn ghost settings-open" id="language-toggle" type="button">EN</button></div>
   </div>
 </aside>
-<dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title"><div class="settings-head"><h2 id="settings-title">Settings</h2><button class="btn ghost settings-close" id="settings-close" type="button" aria-label="Close">×</button></div><div class="settings-options"><button class="btn ghost" id="theme-toggle" type="button" aria-label="Theme: system">◐ <span id="theme-label">System</span></button><button class="btn ghost" id="language-toggle" type="button" aria-label="Change language">English</button></div></dialog>
 <dialog class="continue-dialog" id="continue-dialog" aria-labelledby="continue-title"><h2 id="continue-title">Continue in a new chat</h2><p id="continue-description">Review or edit the context to carry over. The last unanswered message will be retried in a fresh chat.</p><label id="continue-label" for="continue-context">Context to carry over</label><textarea id="continue-context" maxlength="5000"></textarea><div class="actions"><button class="btn ghost" id="continue-cancel" type="button">Cancel</button><button class="btn" id="continue-confirm" type="button">Continue</button></div></dialog>
 <div class="shade" id="shade" hidden></div>
 <header>
@@ -395,19 +387,15 @@ const main = document.getElementById("main");
 const form = document.getElementById("form");
 const input = document.getElementById("text");
 const send = document.getElementById("send");
-const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-let themeMode = localStorage.getItem("paira-theme") || "system";
+let themeMode = localStorage.getItem("paira-theme") === "dark" ? "dark" : "light";
 let language = localStorage.getItem("paira-language") === "en" ? "en" : "ru";
 function applyTheme() {
-  const resolved = themeMode === "system" ? (systemTheme.matches ? "dark" : "light") : themeMode;
-  document.documentElement.dataset.theme = resolved;
+  document.documentElement.dataset.theme = themeMode;
   localStorage.setItem("paira-theme", themeMode);
-  const modes = language === "ru" ? {system:"\u0421\u0438\u0441\u0442\u0435\u043c\u0430",light:"\u0421\u0432\u0435\u0442\u043b\u0430\u044f",dark:"\u0422\u0451\u043c\u043d\u0430\u044f"} : {system:"System",light:"Light",dark:"Dark"};
-  const next = themeMode === "system" ? "light" : themeMode === "light" ? "dark" : "system";
-  const label = document.getElementById("theme-label");
   const button = document.getElementById("theme-toggle");
-  if (label) label.textContent = modes[themeMode];
-  if (button) { button.title = (language === "ru" ? "\u0422\u0435\u043c\u0430: " : "Theme: ") + modes[themeMode] + (language === "ru" ? ". \u041d\u0430\u0436\u043c\u0438\u0442\u0435, \u0447\u0442\u043e\u0431\u044b \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c." : ". Click to change."); button.setAttribute("aria-label", button.title); button.setAttribute("aria-pressed", String(resolved === "dark")); }
+  const ru = language === "ru";
+  button.title = themeMode === "dark" ? (ru ? "Светлая тема" : "Light theme") : (ru ? "Тёмная тема" : "Dark theme");
+  button.setAttribute("aria-label", button.title);
 }
 function applyLanguage() {
   const ru = language === "ru";
@@ -435,25 +423,17 @@ function applyLanguage() {
   if (labels[2]) labels[2].textContent = ru ? "Что нужно (необязательно)" : "What do you need? (optional)";
   set("#mgr-cancel", ru ? "Отмена" : "Cancel");
   set("#mgr-send", ru ? "Отправить" : "Send");
-  set("#settings-title", ru ? "Настройки" : "Settings");
   set("#continue-title", ru ? "Продолжить в новом чате" : "Continue in a new chat");
   set("#continue-description", ru ? "Проверьте текстовый контекст. Карточки товаров, кнопки выбора, КП и PDF из старого чата не переносятся. Последнее сообщение без ответа будет отправлено заново в новом чате." : "Review the text context. Product cards, selection buttons, quotes, and PDFs from the old chat do not carry over. The last unanswered message will be retried in a fresh chat.");
   set("#continue-label", ru ? "Контекст для переноса" : "Context to carry over");
   set("#continue-cancel", ru ? "Отмена" : "Cancel");
   set("#continue-confirm", ru ? "Продолжить" : "Continue");
-  const settingsOpen = document.getElementById("settings-open");
-  if (settingsOpen) { settingsOpen.title = ru ? "Настройки" : "Settings"; settingsOpen.setAttribute("aria-label", settingsOpen.title); }
-  const settingsClose = document.getElementById("settings-close");
-  if (settingsClose) settingsClose.setAttribute("aria-label", ru ? "Закрыть" : "Close");
-  document.getElementById("language-toggle").textContent = ru ? "English" : "Русский";
+  const languageButton = document.getElementById("language-toggle");
+  languageButton.textContent = ru ? "EN" : "RU";
+  languageButton.setAttribute("aria-label", ru ? "English" : "Русский");
   applyTheme();
 }
-systemTheme.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
-document.getElementById("theme-toggle").addEventListener("click", () => { themeMode = themeMode === "system" ? "light" : themeMode === "light" ? "dark" : "system"; applyTheme(); });
-const settingsDialog = document.getElementById("settings-dialog");
-document.getElementById("settings-open").addEventListener("click", () => settingsDialog.showModal());
-document.getElementById("settings-close").addEventListener("click", () => settingsDialog.close());
-settingsDialog.addEventListener("click", (event) => { if (event.target === settingsDialog) settingsDialog.close(); });
+document.getElementById("theme-toggle").addEventListener("click", () => { themeMode = themeMode === "dark" ? "light" : "dark"; applyTheme(); });
 const continueDialog = document.getElementById("continue-dialog");
 document.getElementById("continue-cancel").addEventListener("click", () => continueDialog.close());
 continueDialog.addEventListener("click", (event) => { if (event.target === continueDialog) continueDialog.close(); });
@@ -633,17 +613,17 @@ function botMsg(...kids) {
 }
 function task(t, save = true) {
   const items = [
-    ["Уточнить задачу", "Не больше 3 вопросов: " + t.questions + " из\u00a03", t.variants > 0 && t.questions <= 3],
-    ["Два варианта", "Позиции из каталога с ценой", t.variants >= 2],
-    ["Бюджет", "Варианты укладываются в сумму", t.budget],
-    ["Российский аналог", "По разделам импортозамещения", t.analog],
-    ["Черновик КП", "Артикул, сумма, НДС, сроки", t.quote],
+    ["Уточнить задачу", t.questions + "/3", t.variants > 0 && t.questions <= 3],
+    ["Два варианта", "", t.variants >= 2],
+    ["Бюджет", "", t.budget],
+    ["Российский аналог", "", t.analog],
+    ["Черновик КП", "", t.quote],
   ];
   const done = items.filter((i) => i[2]).length;
   currentConversation.task = { ...t };
   document.getElementById("progress").textContent = "Готово " + done + " из " + items.length;
   document.getElementById("task").replaceChildren(...items.map(([label, hint, ok]) =>
-    el("li", { class: ok ? "done" : "" }, el("div", {}, el("b", {}, label), el("small", {}, hint), el("span", { class: "sr" }, ok ? ": готово" : ": ещё нет")))));
+    el("li", { class: ok ? "done" : "" }, el("b", {}, label), el("small", {}, hint), el("span", {}, el("span", { class: "sr" }, ok ? ": готово" : ": ещё нет")))));
   if (save) persistConversation();
 }
 
