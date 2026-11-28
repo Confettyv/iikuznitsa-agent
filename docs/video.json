@@ -4,11 +4,11 @@
   "theme": "light",
   "steps": [
     {
-      "caption": "Softline: около 500 обращений в день в чат магазина и 200 тысяч позиций. Клиент часто не знает, что ему купить",
-      "hold": 6500
+      "caption": "Запись в реальном времени, без ускорения. Softline: около 500 обращений в день в чат магазина и 200 тысяч позиций, клиент часто не знает, что ему купить",
+      "hold": 6000
     },
     {
-      "caption": "Сценарий Б из задания: клиент знает только задачу",
+      "caption": "Сценарий Б из задания: клиент знает только задачу. Пока модель думает, она ищет по разделам каталога",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Не знаю, что нужно, но хотим защитить почту и файлы на 50 сотрудников",
       "hold": 400
@@ -20,10 +20,10 @@
     },
     {
       "caption": "Один круг вопросов: инфраструктура и бюджет. Панель слева отмечает, что сделано по заданию",
-      "hold": 6000
+      "hold": 4000
     },
     {
-      "caption": "Клиент отвечает своими словами",
+      "caption": "Клиент отвечает своими словами. Консультант подбирает в разделах каталога и пересчитывает лицензии пакетами",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Windows, свой сервер в офисе, бюджет до 300 тысяч, лицензия на год",
       "hold": 400
@@ -35,10 +35,10 @@
     },
     {
       "caption": "Два варианта из каталога в пределах бюджета, лицензии посчитаны пакетами на 50 ПК",
-      "hold": 8000
+      "hold": 6000
     },
     {
-      "caption": "Вопрос о российском аналоге",
+      "caption": "Вопрос о российском аналоге: поиск по разделам импортозамещения и отметке «российский производитель»",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "А есть ли российский аналог?",
       "hold": 400
@@ -49,11 +49,11 @@
       "hold": 300
     },
     {
-      "caption": "Российский аналог: по разделам импортозамещения и отметке «российский производитель» в каталоге",
-      "hold": 6500
+      "caption": "Российские варианты из каталога с ценами",
+      "hold": 4500
     },
     {
-      "caption": "Клиент выбирает вариант",
+      "caption": "Клиент выбирает вариант. Цену и сумму в КП считает код, а не модель",
       "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
       "type": "Да, берём первый вариант на 50 пользователей, нужно КП",
       "hold": 400
@@ -65,7 +65,7 @@
     },
     {
       "caption": "Черновик КП по шаблону из задания: артикул, количество, сумма, НДС, срок действия",
-      "hold": 8000
+      "hold": 6000
     },
     {
       "caption": "Скидки и счёт с реквизитами не обещает сам, а передаёт менеджеру магазина",
@@ -80,7 +80,7 @@
     },
     {
       "caption": "Передача менеджеру с тем, что уже выяснено в диалоге",
-      "hold": 6000
+      "hold": 4000
     },
     {
       "caption": "Клиент сам отправляет заявку: переписка и черновик КП уходят в кабинет менеджера",
@@ -101,18 +101,18 @@
     {
       "eval": "document.getElementById('mgr-form').requestSubmit()",
       "until": "ticket && document.querySelector('.bubble.manager')",
-      "hold": 3500
+      "hold": 2500
     },
     {
       "caption": "Менеджер отвечает в кабинете /manager, ответ приходит клиенту в тот же чат, статус заявки виден в панели слева",
       "eval": "fetch('/api/manager/respond',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer __KEY__'},body:JSON.stringify({ticket_id:ticket,text:\"Добрый день! Скидку 15% на 50 лицензий согласую сегодня, счёт на организацию пришлю на почту.\"})})",
       "until": "document.querySelectorAll('.bubble.manager').length >= 2",
-      "hold": 6500
+      "hold": 4500
     },
     {
       "caption": "Под каждым ответом видно, как искал: шаги по каталогу, время, токены и цена ответа в рублях",
       "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
-      "hold": 6000
+      "hold": 4500
     },
     {
       "caption": "",
@@ -132,23 +132,7 @@
     {
       "caption": "Частые точные вопросы код отвечает без модели: десятки миллисекунд и 0 ₽",
       "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
-      "hold": 6500
-    },
-    {
-      "caption": "Ещё один быстрый ответ кодом",
-      "eval": "window.__n = document.querySelectorAll('.msg.bot').length",
-      "type": "Есть ли российский аналог Microsoft Office?",
-      "hold": 400
-    },
-    {
-      "eval": "document.getElementById('form').requestSubmit()",
-      "until": "document.querySelectorAll('.msg.bot').length > window.__n && !document.querySelector('.typing')",
-      "hold": 300
-    },
-    {
-      "caption": "Российские аналоги с карточками и ценами из каталога",
-      "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
-      "hold": 6000
+      "hold": 4500
     },
     {
       "caption": "Вопрос о заказе и личном кабинете",
@@ -164,36 +148,32 @@
     {
       "caption": "Ответ кодом по справке Softline со ссылкой на статью: 0 ₽",
       "eval": "[...document.querySelectorAll('.steps')].pop().open = true; document.getElementById('main').scrollTo({top: 1e6})",
-      "hold": 6000
+      "hold": 4500
     },
     {
       "caption": "Кабинет менеджера: заявка с перепиской, выбранным товаром и КП",
       "eval": "sessionStorage.setItem('paira-manager-key','__KEY__'); location.href = '/manager'",
-      "hold": 3500
+      "hold": 3000
     },
     {
       "eval": "document.querySelector('#requests button, #requests li, #requests [role=button]')?.click()",
-      "hold": 7000
+      "hold": 5500
     },
     {
       "caption": "Удачный ответ менеджер отмечает «Сохранить в базу ответов»: на похожий вопрос консультант ответит сам",
       "eval": "document.getElementById('save-answer')?.scrollIntoView({block:'center'})",
-      "hold": 6000
+      "hold": 4500
     },
     {
       "caption": "Менеджер закрывает заявку, клиент видит статус «Заявка закрыта», и консультант снова отвечает сам",
       "eval": "document.getElementById('close-ticket')?.click()",
-      "hold": 5500
+      "hold": 4000
     },
     {
-      "caption": "Ответ модели стоит 0,07 ₽, ответ кодом 0 ₽. Прогон: 13 из 13 сценариев задания, 42 из 43 вместе с реальными обращениями",
+      "caption": "Ответ модели стоит 0,07 ₽, ответ кодом 0 ₽. Встраивается в чат магазина через /api/chat, каталог из фида YML, подходит любая OpenAI-совместимая модель",
       "hold": 7000
-    },
-    {
-      "caption": "Встраивается в чат магазина: каталог берётся из фида YML, подходит любая OpenAI-совместимая модель",
-      "hold": 6000
     }
   ],
   "captionCss": "left:auto;right:28px;bottom:auto;top:150px;transform:none;width:330px;text-align:left;font-size:21px;padding:16px 18px",
-  "maxGap": 0.06
+  "maxGap": 0
 }
